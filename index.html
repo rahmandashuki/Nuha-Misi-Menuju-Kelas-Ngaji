@@ -1,0 +1,3970 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nuha: Misi Menuju Kelas Ngaji</title>
+  <!-- Tailwind CSS untuk antaramuka moden & responsif -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font mesra kanak-kanak -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-display: 'Fredoka', 'Nunito', sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      font-family: var(--font-body);
+      touch-action: none;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fbcfe8 0%, #fde68a 55%, #86efac 100%);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Gaya Butang Arked 3D Mesra Kanak-kanak */
+    .btn-arcade {
+      font-family: var(--font-display);
+      font-weight: 700;
+      border-radius: 1rem;
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25), 0 8px 16px rgba(0, 0, 0, 0.2);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-arcade:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.25), 0 10px 20px rgba(0, 0, 0, 0.25);
+    }
+    .btn-arcade:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 3px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Butang Kawalan Skrin Sentuh */
+    .touch-btn {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px);
+      border: 2.5px solid rgba(255, 255, 255, 0.5);
+      border-radius: 9999px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      transition: transform 0.08s ease, background 0.08s ease;
+      touch-action: none;
+    }
+    .touch-btn.pressed {
+      transform: scale(0.9);
+      background: rgba(251, 191, 36, 0.8);
+      border-color: #fff;
+    }
+
+    /* Slot Kuasa Akhlak */
+    .power-slot {
+      position: relative;
+      border-radius: 1rem;
+      border: 2.5px solid rgba(255,255,255,0.65);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: transform 0.12s ease, filter 0.15s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .power-slot:hover:not(.empty) {
+      transform: translateY(-3px) scale(1.04);
+    }
+    .power-slot.empty {
+      filter: grayscale(0.75) brightness(0.72);
+      opacity: 0.78;
+    }
+    .power-slot.active-glow {
+      animation: pulseGlow 1s infinite alternate;
+      border-color: #fde047;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 8px #fde047, 0 0 16px rgba(253, 224, 71, 0.5); }
+      to { box-shadow: 0 0 18px #fef08a, 0 0 28px rgba(253, 224, 71, 0.9); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.82); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Bar skrol cantik untuk modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.08);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.55);
+      border-radius: 999px;
+    }
+
+    /* Amaran orientasi potret untuk telefon bimbit */
+    #landscape-hint {
+      display: none;
+    }
+    @media (max-width: 767px) and (orientation: portrait) {
+      #landscape-hint {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Kanvas Utama Permainan -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Amaran Orientasi Landskap (Telefon Bimbit Potret) -->
+    <div id="landscape-hint" class="fixed top-2 left-1/2 -translate-x-1/2 z-50 bg-amber-500/95 text-slate-900 px-4 py-1.5 rounded-full text-xs font-bold shadow-lg items-center gap-2 border-2 border-white">
+      <span>📱</span>
+      <span>Pusingkan telefon secara melintang (landskap) untuk pengalaman terbaik!</span>
+    </div>
+
+    <!-- =========================================================
+         HUD DALAM PERMAINAN (IN-GAME HUD)
+         ========================================================= -->
+    <div id="hud" class="hidden fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2 sm:p-3">
+      <!-- Bar Atas HUD -->
+      <div class="flex items-start justify-between gap-2 w-full">
+        <!-- Kiri Atas: Potret Nuha, 3 Hati, Bar HP -->
+        <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-slate-900/75 backdrop-blur-md border-2 border-white/40 rounded-2xl p-1.5 sm:p-2 shadow-xl">
+          <div class="relative w-11 h-11 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-emerald-200 to-teal-400 border-2 border-white overflow-hidden flex-shrink-0 shadow-inner">
+            <canvas id="hudPortrait" width="64" height="64" class="w-full h-full"></canvas>
+          </div>
+          <div class="flex flex-col min-w-[125px] sm:min-w-[165px]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-display font-bold text-white text-xs sm:text-sm tracking-wide drop-shadow">NUHA</span>
+              <div id="hud-lives" class="flex items-center gap-0.5 text-base sm:text-lg leading-none"></div>
+            </div>
+            <!-- Bar HP -->
+            <div class="relative w-full h-5 sm:h-6 bg-slate-800 rounded-full border-2 border-white/60 overflow-hidden shadow-inner">
+              <div id="hud-hp-bar" class="h-full bg-emerald-500 transition-all duration-200 rounded-full" style="width: 100%;"></div>
+              <span id="hud-hp-text" class="absolute inset-0 flex items-center justify-center text-[11px] sm:text-xs font-extrabold text-white drop-shadow">100% (100 HP)</span>
+            </div>
+            <!-- Penunjuk Cooldown Serangan & Elak -->
+            <div class="flex items-center gap-1.5 mt-1 text-[10px] text-white/90 font-bold">
+              <span id="cd-kick" class="px-1.5 py-0.5 rounded bg-sky-600/80">J: Tendang</span>
+              <span id="cd-heavy" class="px-1.5 py-0.5 rounded bg-orange-600/80">K: Kuat</span>
+              <span id="cd-dodge" class="px-1.5 py-0.5 rounded bg-purple-600/80">L: Elak</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tengah Atas: Tahap, Skor, Kemajuan Tahap -->
+        <div class="hidden md:flex flex-col items-center bg-slate-900/70 backdrop-blur-md border-2 border-white/35 rounded-2xl px-4 py-1.5 shadow-xl min-w-[240px]">
+          <div class="flex items-center gap-3 text-white font-display font-bold text-sm">
+            <span id="hud-level-name" class="text-amber-300">Tahap 1: Kampung</span>
+            <span class="text-white/40">|</span>
+            <span class="flex items-center gap-1">⭐ <span id="hud-score">0</span></span>
+          </div>
+          <div class="w-full mt-1 flex items-center gap-2">
+            <span class="text-[10px] text-emerald-200 font-bold">Mula</span>
+            <div class="flex-1 h-2.5 bg-slate-700 rounded-full overflow-hidden border border-white/30">
+              <div id="hud-progress" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200" style="width: 0%;"></div>
+            </div>
+            <span class="text-[10px] text-amber-200 font-bold">🕌 Bos</span>
+          </div>
+        </div>
+
+        <!-- Kanan Atas: Skor Mudah Alih, Bunyi, Jeda -->
+        <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          <div class="md:hidden bg-slate-900/75 text-amber-300 font-display font-bold text-xs px-2.5 py-1.5 rounded-xl border border-white/40">
+            ⭐ <span id="hud-score-mobile">0</span>
+          </div>
+          <button id="btn-hud-sound" onclick="game.toggleMuteAll()" title="Bunyi" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-900/75 hover:bg-slate-800 text-white border-2 border-white/40 flex items-center justify-center text-lg shadow-lg cursor-pointer">
+            🔊
+          </button>
+          <button id="btn-hud-pause" onclick="game.togglePause()" title="Jeda (P)" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 border-2 border-white flex items-center justify-center text-lg font-black shadow-lg cursor-pointer">
+            ⏸
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Nyawa Bos (Muncul Semasa Pertempuran Bos) -->
+      <div id="boss-hud" class="hidden mx-auto w-full max-w-lg bg-purple-950/85 backdrop-blur-md border-2 border-purple-300 rounded-2xl px-4 py-2 shadow-2xl mt-1">
+        <div class="flex items-center justify-between text-white font-display font-bold text-xs sm:text-sm mb-1">
+          <span id="boss-name" class="text-fuchsia-200 flex items-center gap-1.5">👾 RAJA BAYANG</span>
+          <span id="boss-hp-text" class="text-amber-300">250 / 250 HP</span>
+        </div>
+        <div class="w-full h-4 bg-slate-900 rounded-full overflow-hidden border border-purple-300/60">
+          <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-fuchsia-600 via-purple-500 to-pink-500 transition-all duration-150" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Notifikasi / Dialog Ringkas Dalam Permainan -->
+      <div id="game-toast" class="hidden mx-auto max-w-md bg-slate-900/90 text-white border-2 border-amber-300 rounded-2xl px-4 py-2 text-center font-display font-semibold text-xs sm:text-sm shadow-2xl animate-pop">
+      </div>
+
+      <!-- Bar Bawah: Inventori 5 Kuasa Akhlak -->
+      <div class="flex flex-col items-center w-full gap-1.5 mb-1">
+        <!-- Penunjuk Kuasa Aktif -->
+        <div id="active-powers-bar" class="flex items-center justify-center gap-2 flex-wrap"></div>
+
+        <!-- 5 Slot Kuasa -->
+        <div id="power-inventory" class="pointer-events-auto flex items-center justify-center gap-1.5 sm:gap-2.5 bg-slate-900/65 backdrop-blur-md border-2 border-white/35 rounded-2xl px-2 py-1.5 shadow-xl">
+          <!-- Dijana melalui JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         KAWALAN SKRIN SENTUH (MOBILE & TABLET MULTI-TOUCH)
+         ========================================================= -->
+    <div id="touch-controls" class="hidden fixed inset-0 pointer-events-none z-20">
+      <!-- Kiri: Bergerak Kiri & Kanan -->
+      <div class="pointer-events-auto fixed bottom-20 sm:bottom-6 left-3 sm:left-5 flex items-center gap-3">
+        <button data-action="left" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-2xl">◀</button>
+        <button data-action="right" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-2xl">▶</button>
+      </div>
+      <!-- Kanan: Lompat, Tendang, Tendang Kuat, Elak -->
+      <div class="pointer-events-auto fixed bottom-20 sm:bottom-6 right-3 sm:right-5 grid grid-cols-2 gap-2.5">
+        <button data-action="dodge" class="touch-btn w-13 h-13 sm:w-15 sm:h-15 text-xs bg-purple-700/75">ELAK</button>
+        <button data-action="jump" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-xs bg-emerald-600/80">LOMPAT</button>
+        <button data-action="kick" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-xs bg-sky-600/80">TENDANG</button>
+        <button data-action="heavyKick" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-xs bg-orange-600/80">KUAT</button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MENU UTAMA (MAIN MENU)
+         ========================================================= -->
+    <div id="main-menu" class="fixed inset-0 z-30 flex flex-col items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]">
+      <div class="w-full max-w-3xl bg-white/92 backdrop-blur-md rounded-3xl border-4 border-amber-300 shadow-2xl p-4 sm:p-6 flex flex-col md:flex-row items-center gap-5 animate-pop max-h-[94vh] overflow-y-auto custom-scroll">
+        <!-- Bahagian Kiri: Ilustrasi Nuha & Tajuk -->
+        <div class="flex flex-col items-center text-center md:w-1/2">
+          <div class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-amber-100 via-rose-100 to-emerald-100 border-4 border-white shadow-xl flex items-center justify-center overflow-hidden animate-float">
+            <canvas id="menuNuhaCanvas" width="180" height="180" class="w-full h-full"></canvas>
+          </div>
+          <div class="mt-3 inline-block bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+            ✨ Pengembaraan Akhlak &amp; Matematik ✨
+          </div>
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1.5 leading-tight">
+            NUHA: <span class="text-emerald-600">MISI MENUJU</span> <span class="text-amber-500">KELAS NGAJI</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1 font-semibold">
+            Bantu Nuha mengatasi gangguan dengan keberanian, akhlak mulia &amp; kepintaran Matematik!
+          </p>
+          <div id="menu-best-score" class="mt-2 text-xs font-extrabold text-amber-700 bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
+            🏆 Skor Terbaik: 0
+          </div>
+        </div>
+
+        <!-- Bahagian Kanan: Butang Menu -->
+        <div class="w-full md:w-1/2 flex flex-col gap-2.5">
+          <button onclick="game.startCampaign()" class="btn-arcade w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-lg">
+            ▶ MULA BERMAIN
+          </button>
+          <button onclick="ui.openModal('modal-levels')" class="btn-arcade w-full py-2.5 bg-gradient-to-r from-amber-400 to-orange-400 text-slate-900 text-base">
+            🗺️ PILIH LEVEL
+          </button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="ui.openModal('modal-howto')" class="btn-arcade py-2.5 bg-gradient-to-r from-sky-500 to-blue-500 text-white text-sm">
+              🎮 CARA BERMAIN
+            </button>
+            <button onclick="ui.openModal('modal-powers')" class="btn-arcade py-2.5 bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white text-sm">
+              ✨ KUASA AKHLAK
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="ui.openStatsModal()" class="btn-arcade py-2.5 bg-gradient-to-r from-indigo-500 to-violet-500 text-white text-sm">
+              📊 REKOD BELAJAR
+            </button>
+            <button onclick="ui.openSettingsModal()" class="btn-arcade py-2.5 bg-gradient-to-r from-slate-600 to-slate-700 text-white text-sm">
+              ⚙️ TETAPAN
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL DIALOG CERITA (STORY / NPC DIALOGUE)
+         ========================================================= -->
+    <div id="dialogue-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+      <div class="w-full max-w-xl bg-white rounded-3xl border-4 border-emerald-400 shadow-2xl p-4 sm:p-5 flex items-center gap-4 animate-pop">
+        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-emerald-100 to-amber-100 border-3 border-emerald-300 flex-shrink-0 flex items-center justify-center overflow-hidden">
+          <canvas id="dialoguePortrait" width="96" height="96" class="w-full h-full"></canvas>
+        </div>
+        <div class="flex-1">
+          <div id="dialogue-speaker" class="font-display font-bold text-emerald-700 text-sm sm:text-base uppercase tracking-wide">NUHA</div>
+          <p id="dialogue-text" class="text-slate-800 font-bold text-sm sm:text-base mt-1 leading-snug"></p>
+          <div class="mt-3 flex justify-end">
+            <button id="dialogue-next-btn" class="btn-arcade px-5 py-2 bg-emerald-500 text-white text-sm">
+              Teruskan ▶
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL KUIZ MATEMATIK INTERAKTIF
+         ========================================================= -->
+    <div id="quiz-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="w-full max-w-xl bg-white rounded-3xl border-4 border-amber-400 shadow-2xl p-4 sm:p-6 animate-pop max-h-[94vh] overflow-y-auto custom-scroll">
+        <!-- Banner Ganjaran Kuasa -->
+        <div id="quiz-reward-banner" class="rounded-2xl px-4 py-2.5 text-center font-display font-bold text-white text-sm sm:text-base shadow mb-3 bg-gradient-to-r from-amber-500 to-orange-500">
+          Jawab soalan ini dengan betul untuk mendapatkan Kuasa Sabar!
+        </div>
+
+        <!-- Kategori & Aras -->
+        <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-2">
+          <span id="quiz-meta-topic">📚 Matematik Darjah 1 • Tambah</span>
+          <span id="quiz-attempt-badge" class="bg-sky-100 text-sky-700 px-2.5 py-0.5 rounded-full">Percubaan 1</span>
+        </div>
+
+        <!-- Paparan Soalan -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 text-center mb-3">
+          <p id="quiz-question-text" class="font-display text-xl sm:text-2xl font-bold text-slate-800 leading-snug"></p>
+          <!-- Visual Bantuan / Objek Kiraan -->
+          <div id="quiz-visual-aid" class="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-2xl"></div>
+        </div>
+
+        <!-- 4 Pilihan Jawapan -->
+        <div id="quiz-options" class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <!-- Dijana secara dinamik -->
+        </div>
+
+        <!-- Maklum Balas & Petunjuk -->
+        <div id="quiz-feedback" class="hidden mt-3 rounded-2xl p-3 text-center font-bold text-sm"></div>
+
+        <!-- Penjelasan Visual (Selepas 2 kali salah) -->
+        <div id="quiz-explanation" class="hidden mt-2 bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 text-xs sm:text-sm text-indigo-900 font-semibold"></div>
+
+        <!-- Butang Teruskan selepas betul -->
+        <div id="quiz-continue-wrap" class="hidden mt-4 flex justify-center">
+          <button id="quiz-continue-btn" class="btn-arcade px-8 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-base">
+            Teruskan ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL JEDA (PAUSE)
+         ========================================================= -->
+    <div id="pause-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+      <div class="w-full max-w-sm bg-white rounded-3xl border-4 border-sky-400 shadow-2xl p-6 text-center animate-pop">
+        <h2 class="font-display text-2xl font-extrabold text-slate-800 mb-4">⏸ PERMAINAN DIJEDA</h2>
+        <div class="flex flex-col gap-3">
+          <button onclick="game.togglePause()" class="btn-arcade py-2.5 bg-emerald-500 text-white">▶ Sambung Bermain</button>
+          <button onclick="game.restartCurrentLevel()" class="btn-arcade py-2.5 bg-amber-400 text-slate-900">🔄 Ulang Level</button>
+          <button onclick="ui.openSettingsModal(true)" class="btn-arcade py-2.5 bg-sky-500 text-white">⚙️ Tetapan</button>
+          <button onclick="game.returnToMenu()" class="btn-arcade py-2.5 bg-rose-500 text-white">🏠 Menu Utama</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL GAME OVER
+         ========================================================= -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+      <div class="w-full max-w-md bg-white rounded-3xl border-4 border-rose-400 shadow-2xl p-6 text-center animate-pop">
+        <div class="text-5xl mb-2">💪🌟</div>
+        <h2 class="font-display text-2xl font-extrabold text-rose-600">TAMAT PERCUBAAN</h2>
+        <p class="text-slate-700 font-bold text-sm sm:text-base mt-2 bg-rose-50 border border-rose-200 rounded-2xl p-3">
+          "Jangan putus asa, Nuha! Orang yang berjaya sentiasa berusaha dan mencuba lagi."
+        </p>
+        <div class="flex flex-col gap-2.5 mt-5">
+          <button onclick="game.retryFromCheckpointOrRestart()" class="btn-arcade py-2.5 bg-emerald-500 text-white text-base">🔄 Cuba Lagi</button>
+          <button onclick="game.restartCurrentLevel()" class="btn-arcade py-2.5 bg-amber-400 text-slate-900 text-base">🔁 Ulang Level</button>
+          <button onclick="game.returnToMenu()" class="btn-arcade py-2.5 bg-slate-600 text-white text-base">🏠 Menu Utama</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL TAMAT TAHAP (LEVEL COMPLETE SUMMARY)
+         ========================================================= -->
+    <div id="level-complete-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="w-full max-w-lg bg-white rounded-3xl border-4 border-emerald-400 shadow-2xl p-5 sm:p-6 text-center animate-pop max-h-[92vh] overflow-y-auto custom-scroll">
+        <div class="text-4xl mb-1">🎉🏆🎉</div>
+        <h2 id="lc-title" class="font-display text-2xl font-extrabold text-emerald-700">TAHAP 1 SELESAI!</h2>
+        <p id="lc-dialogue" class="text-slate-700 font-bold text-sm bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mt-2"></p>
+
+        <div id="lc-stats-grid" class="grid grid-cols-2 gap-2.5 mt-4 text-left text-xs sm:text-sm font-bold"></div>
+
+        <p id="lc-encouragement" class="mt-3 text-amber-700 font-extrabold text-sm"></p>
+
+        <div class="flex gap-3 justify-center mt-4">
+          <button id="lc-next-btn" class="btn-arcade px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-base">
+            Teruskan ke Tahap 2 ▶
+          </button>
+          <button onclick="game.returnToMenu()" class="btn-arcade px-4 py-2.5 bg-slate-500 text-white text-sm">
+            Menu Utama
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL KEMENANGAN AKHIR & SIJIL (FINAL VICTORY)
+         ========================================================= -->
+    <div id="victory-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+      <div class="w-full max-w-2xl bg-gradient-to-b from-amber-50 to-white rounded-3xl border-4 border-amber-400 shadow-2xl p-4 sm:p-6 text-center animate-pop max-h-[94vh] overflow-y-auto custom-scroll">
+        <div class="inline-block bg-emerald-600 text-white font-display font-bold text-xs sm:text-sm px-4 py-1 rounded-full shadow">
+          🌟 TAHNIAH! MISI MENUJU KELAS NGAJI BERJAYA! 🌟
+        </div>
+
+        <!-- Kanvas Animasi Kelas Ngaji -->
+        <div class="mt-3 rounded-2xl overflow-hidden border-3 border-amber-300 shadow-md bg-amber-100">
+          <canvas id="victorySceneCanvas" width="600" height="220" class="w-full h-auto block"></canvas>
+        </div>
+
+        <!-- Dialog Ustazah & Nuha -->
+        <div class="mt-3 grid sm:grid-cols-2 gap-2 text-left text-xs sm:text-sm">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+            <span class="font-display font-bold text-emerald-700">Ustazah:</span>
+            <p class="text-slate-700 font-semibold mt-0.5">"Alhamdulillah, Nuha dah sampai! Bagus Nuha kerana berusaha dan tidak mudah berputus asa."</p>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            <span class="font-display font-bold text-sky-700">Nuha:</span>
+            <p class="text-slate-700 font-semibold mt-0.5">"Nuha belajar bahawa kita perlu bersabar, menjaga akhlak, menolong orang dan bersungguh-sungguh dalam menuntut ilmu!"</p>
+          </div>
+        </div>
+
+        <!-- Sijil Maya -->
+        <div class="mt-4 bg-white border-4 border-double border-amber-500 rounded-2xl p-4 shadow-inner">
+          <div class="text-xs font-extrabold tracking-widest text-amber-600 uppercase">Sijil Penghargaan Maya</div>
+          <h3 class="font-display text-xl sm:text-2xl font-extrabold text-slate-800 mt-0.5">SIJIL WIRA AKHLAK DAN MATEMATIK</h3>
+          <div class="text-xs text-slate-500 font-bold mt-1">Dianugerahkan kepada:</div>
+          <div class="font-display text-2xl font-black text-emerald-600 tracking-wide">NUHA</div>
+          <div id="victory-score-line" class="text-xs font-bold text-slate-600 mt-1"></div>
+
+          <!-- 5 Lencana Akhlak -->
+          <div class="mt-3 text-xs font-extrabold text-slate-700 mb-2">Lencana Akhlak Diperoleh:</div>
+          <div id="victory-badges" class="flex flex-wrap items-center justify-center gap-2"></div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap justify-center gap-3">
+          <button onclick="game.startLevel(1)" class="btn-arcade px-6 py-2.5 bg-emerald-500 text-white text-sm sm:text-base">🔄 Main Semula</button>
+          <button onclick="game.returnToMenu()" class="btn-arcade px-6 py-2.5 bg-amber-400 text-slate-900 text-sm sm:text-base">🏠 Menu Utama</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL PILIH LEVEL
+         ========================================================= -->
+    <div id="modal-levels" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="w-full max-w-lg bg-white rounded-3xl border-4 border-amber-400 shadow-2xl p-5 animate-pop">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-display text-2xl font-extrabold text-slate-800">🗺️ PILIH LEVEL</h2>
+          <button onclick="ui.closeModal('modal-levels')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-slate-300 font-black">✕</button>
+        </div>
+        <div class="grid gap-3">
+          <div class="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-display font-bold text-emerald-800 text-lg">Tahap 1: Perjalanan Keluar Dari Kampung</div>
+              <div class="text-xs font-bold text-slate-600 mt-0.5">Matematik Darjah 1 • Bos: Raja Bayang</div>
+            </div>
+            <button onclick="ui.closeModal('modal-levels'); game.startLevel(1)" class="btn-arcade px-4 py-2 bg-emerald-500 text-white text-sm">Mula</button>
+          </div>
+          <div id="level2-card" class="rounded-2xl border-2 border-purple-400 bg-purple-50 p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-display font-bold text-purple-800 text-lg">Tahap 2: Hutan Gangguan</div>
+              <div class="text-xs font-bold text-slate-600 mt-0.5">Matematik Darjah 2 • Bos Akhir: Raja Jin Pengganggu</div>
+              <div id="level2-lock-note" class="text-xs font-extrabold text-rose-600 mt-1 hidden">🔒 Selesaikan Tahap 1 untuk membuka Tahap 2</div>
+            </div>
+            <button id="btn-play-level2" onclick="ui.closeModal('modal-levels'); game.startLevel(2)" class="btn-arcade px-4 py-2 bg-purple-600 text-white text-sm">Mula</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL CARA BERMAIN
+         ========================================================= -->
+    <div id="modal-howto" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="w-full max-w-xl bg-white rounded-3xl border-4 border-sky-400 shadow-2xl p-5 animate-pop max-h-[90vh] overflow-y-auto custom-scroll">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-display text-2xl font-extrabold text-slate-800">🎮 CARA BERMAIN</h2>
+          <button onclick="ui.closeModal('modal-howto')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-slate-300 font-black">✕</button>
+        </div>
+        <div class="space-y-3 text-sm text-slate-700 font-semibold">
+          <div class="bg-sky-50 rounded-2xl p-3 border border-sky-200">
+            <h3 class="font-display font-bold text-sky-800 mb-1">⌨️ Kawalan Komputer</h3>
+            <ul class="grid grid-cols-2 gap-1 text-xs sm:text-sm">
+              <li><b>A / ◀</b> : Gerak Kiri</li>
+              <li><b>D / ▶</b> : Gerak Kanan</li>
+              <li><b>W / ▲ / Space</b> : Lompat</li>
+              <li><b>J</b> : Tendangan Biasa (15 HP)</li>
+              <li><b>K</b> : Tendangan Kuat (30 HP)</li>
+              <li><b>Lompat + J/K</b> : Tendangan Lompat (25 HP)</li>
+              <li><b>L</b> : Elak Serangan</li>
+              <li><b>1 - 5</b> : Guna Kuasa Akhlak</li>
+              <li><b>P / Esc</b> : Jeda Permainan</li>
+            </ul>
+          </div>
+          <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-200">
+            <h3 class="font-display font-bold text-emerald-800 mb-1">📱 Kawalan Telefon &amp; Tablet</h3>
+            <p class="text-xs sm:text-sm">Gunakan butang sentuh di kiri untuk bergerak, butang kanan untuk melompat, menendang dan mengelak, serta ketik slot kuasa di bahagian bawah untuk mengaktifkan kuasa akhlak.</p>
+          </div>
+          <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200">
+            <h3 class="font-display font-bold text-amber-800 mb-1">💡 Tip Pengembaraan</h3>
+            <ul class="list-disc pl-5 text-xs sm:text-sm space-y-1">
+              <li>Kumpul <b>Bebola Kuasa Matematik</b> untuk menjawab soalan dan mendapatkan cas Kuasa Akhlak (maksimum 3 cas setiap kuasa).</li>
+              <li>Jawapan salah tidak menolak nyawa — cuba lagi sehingga berjaya!</li>
+              <li>Bantu penduduk kampung &amp; haiwan yang memerlukan untuk mendapatkan bonus skor 150 mata!</li>
+              <li>Sentuh bendera <b>Checkpoints</b> untuk menyimpan lokasi mula semula.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL KUASA AKHLAK
+         ========================================================= -->
+    <div id="modal-powers" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="w-full max-w-2xl bg-white rounded-3xl border-4 border-purple-400 shadow-2xl p-5 animate-pop max-h-[90vh] overflow-y-auto custom-scroll">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-display text-2xl font-extrabold text-slate-800">✨ LIMA KUASA AKHLAK NUHA</h2>
+          <button onclick="ui.closeModal('modal-powers')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-slate-300 font-black">✕</button>
+        </div>
+        <div id="powers-info-list" class="space-y-2.5 text-xs sm:text-sm"></div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL REKOD PEMBELAJARAN
+         ========================================================= -->
+    <div id="modal-stats" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="w-full max-w-xl bg-white rounded-3xl border-4 border-indigo-400 shadow-2xl p-5 animate-pop max-h-[90vh] overflow-y-auto custom-scroll">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-display text-2xl font-extrabold text-slate-800">📊 REKOD PEMBELAJARAN</h2>
+          <button onclick="ui.closeModal('modal-stats')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-slate-300 font-black">✕</button>
+        </div>
+        <div id="stats-content" class="space-y-3 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL TETAPAN (SETTINGS)
+         ========================================================= -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="w-full max-w-md bg-white rounded-3xl border-4 border-slate-500 shadow-2xl p-5 animate-pop">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-display text-2xl font-extrabold text-slate-800">⚙️ TETAPAN</h2>
+          <button onclick="ui.closeModal('modal-settings')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-slate-300 font-black">✕</button>
+        </div>
+
+        <div class="space-y-4 text-sm font-bold text-slate-700">
+          <!-- Tahap Kesukaran -->
+          <div>
+            <label class="block mb-1.5 font-display text-base">Tahap Kesukaran Pertempuran:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="ui.setDifficulty('MUDAH')" id="diff-MUDAH" class="py-2 rounded-xl border-2 font-display">MUDAH</button>
+              <button onclick="ui.setDifficulty('BIASA')" id="diff-BIASA" class="py-2 rounded-xl border-2 font-display">BIASA</button>
+              <button onclick="ui.setDifficulty('MENCABAR')" id="diff-MENCABAR" class="py-2 rounded-xl border-2 font-display">MENCABAR</button>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Soalan Matematik kekal sesuai dengan tahap Darjah 1 &amp; Darjah 2 tanpa had masa.</p>
+          </div>
+
+          <!-- Kelantangan Muzik -->
+          <div>
+            <div class="flex justify-between mb-1">
+              <span>🎵 Muzik Latar</span>
+              <button id="toggle-music-btn" onclick="ui.toggleMusicMute()" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Aktif</button>
+            </div>
+            <input id="music-volume" type="range" min="0" max="100" value="45" oninput="ui.updateVolumes()" class="w-full accent-emerald-500" />
+          </div>
+
+          <!-- Kelantangan Kesan Bunyi -->
+          <div>
+            <div class="flex justify-between mb-1">
+              <span>🔊 Kesan Bunyi (SFX)</span>
+              <button id="toggle-sfx-btn" onclick="ui.toggleSfxMute()" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Aktif</button>
+            </div>
+            <input id="sfx-volume" type="range" min="0" max="100" value="75" oninput="ui.updateVolumes()" class="w-full accent-sky-500" />
+          </div>
+
+          <!-- Papar Kawalan Sentuh -->
+          <div class="flex items-center justify-between bg-slate-100 p-2.5 rounded-xl">
+            <span>📱 Papar Butang Skrin Sentuh</span>
+            <input id="toggle-touch-ui" type="checkbox" onchange="ui.toggleTouchControls(this.checked)" class="w-5 h-5 accent-emerald-500" />
+          </div>
+
+          <!-- Set Semula Kemajuan -->
+          <div class="pt-2 border-t border-slate-200">
+            <button onclick="ui.openModal('modal-reset-confirm')" class="w-full py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-display font-bold border border-rose-300">
+              🗑️ Set Semula Semua Kemajuan
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL PENGESAHAN SET SEMULA (TANPA confirm())
+         ========================================================= -->
+    <div id="modal-reset-confirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+      <div class="w-full max-w-sm bg-white rounded-3xl border-4 border-rose-400 shadow-2xl p-5 text-center animate-pop">
+        <h3 class="font-display text-xl font-extrabold text-rose-600">Set Semula Kemajuan?</h3>
+        <p class="text-xs sm:text-sm font-semibold text-slate-600 mt-2">Semua skor terbaik, rekod matematik, lencana dan tahap yang dibuka akan dipadam.</p>
+        <div class="flex gap-3 justify-center mt-4">
+          <button onclick="ui.closeModal('modal-reset-confirm')" class="btn-arcade px-5 py-2 bg-slate-200 text-slate-800 text-sm">Batal</button>
+          <button onclick="ui.confirmResetProgress()" class="btn-arcade px-5 py-2 bg-rose-500 text-white text-sm">Ya, Set Semula</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /**
+   * ============================================================================
+   * NUHA: MISI MENUJU KELAS NGAJI (PENGEMBARAAN AKHLAK DAN MATEMATIK)
+   * Seni Bina Modular Lengkap dalam Satu Fail HTML5
+   * ============================================================================
+   */
+
+  // ============================================================================
+  // 1. KONFIGURASI KUASA AKHLAK & KESUKARAN
+  // ============================================================================
+  const POWERS_CONFIG = [
+    {
+      id: 'sabar',
+      key: '1',
+      name: 'Kuasa Sabar',
+      shortName: 'Sabar',
+      badge: 'Bintang Kesabaran',
+      color: '#eab308',
+      bgClass: 'from-amber-400 to-yellow-500',
+      icon: '🛡️',
+      duration: 8,
+      mathTopic: 'tambah',
+      dialogue: 'Dengan kesabaran, Nuha mampu menghadapi cabaran!',
+      desc: 'Mencipta perisai emas pelindung selama 8 saat yang menghalang semua kerosakan musuh.',
+      moral: 'Bersabar ketika menghadapi kesusahan dan tidak mudah marah.'
+    },
+    {
+      id: 'malu',
+      key: '2',
+      name: 'Kuasa Malu',
+      shortName: 'Malu',
+      badge: 'Bintang Malu yang Mulia',
+      color: '#a855f7',
+      bgClass: 'from-purple-500 to-fuchsia-500',
+      icon: '🌸',
+      duration: 5,
+      mathTopic: 'tolak',
+      dialogue: 'Malu melakukan perkara yang salah adalah akhlak yang mulia!',
+      desc: 'Membebaskan aura ungu ajaib yang membekukan musuh berdekatan selama 5 saat.',
+      moral: 'Mempunyai rasa malu yang baik untuk menjauhi perbuatan buruk, bukan malu untuk bertanya atau belajar.'
+    },
+    {
+      id: 'tolong',
+      key: '3',
+      name: 'Kuasa Menolong Orang',
+      shortName: 'Tolong',
+      badge: 'Bintang Suka Menolong',
+      color: '#10b981',
+      bgClass: 'from-emerald-500 to-green-500',
+      icon: '🤝',
+      duration: 0,
+      mathTopic: 'cerita',
+      dialogue: 'Apabila kita menolong orang lain, kita menyebarkan kebaikan!',
+      desc: 'Memulihkan 40 HP serta-merta (maksimum 100 HP) dengan zarah penyembuhan hijau.',
+      moral: 'Suka membantu keluarga, rakan, orang tua dan haiwan yang memerlukan pertolongan.'
+    },
+    {
+      id: 'aurat',
+      key: '4',
+      name: 'Kuasa Menutup Aurat',
+      shortName: 'Aurat',
+      badge: 'Bintang Menjaga Aurat',
+      color: '#0ea5e9',
+      bgClass: 'from-sky-400 to-blue-500',
+      icon: '💠',
+      duration: 15,
+      mathTopic: 'pola_darab',
+      dialogue: 'Nuha menjaga aurat dan kehormatan diri!',
+      desc: 'Menjana perisai biru ajaib selama 15 saat yang mengurangkan 75% kerosakan serangan musuh.',
+      moral: 'Berpakaian sopan dan menjaga kehormatan diri (kuasa ini adalah mekanik fantasi permainan).'
+    },
+    {
+      id: 'mulut',
+      key: '5',
+      name: 'Kuasa Menjaga Mulut',
+      shortName: 'Mulut',
+      badge: 'Bintang Menjaga Tutur Kata',
+      color: '#e2e8f0',
+      bgClass: 'from-slate-200 to-slate-400',
+      icon: '〰️',
+      duration: 0,
+      mathTopic: 'campuran',
+      dialogue: 'Bercakaplah dengan baik dan jauhi kata-kata yang menyakitkan!',
+      desc: 'Melepaskan gelombang tenaga putih yang menolak musuh berdekatan dan mengenakan 50 HP kerosakan (25 HP pada bos).',
+      moral: 'Menggunakan perkataan yang baik, menjaga tutur kata dan tidak menghina orang lain.'
+    }
+  ];
+
+  const DIFFICULTY_SETTINGS = {
+    MUDAH:    { label: 'MUDAH',    dmgMult: 0.7,  speedMult: 0.82 },
+    BIASA:    { label: 'BIASA',    dmgMult: 1.0,  speedMult: 1.0  },
+    MENCABAR: { label: 'MENCABAR', dmgMult: 1.25, speedMult: 1.2  }
+  };
+
+  // ============================================================================
+  // 2. SAVE MANAGER (localStorage dengan sandaran memori selamat)
+  // ============================================================================
+  class SaveManager {
+    constructor() {
+      this.storageKey = 'nuha_misi_kelas_ngaji_v1';
+      this.memoryFallback = null;
+      this.data = this.load();
+    }
+
+    getDefaultData() {
+      return {
+        unlockedLevel: 1,
+        bestScore: 0,
+        difficulty: 'MUDAH',
+        audio: { musicVol: 0.45, sfxVol: 0.75, musicMuted: false, sfxMuted: false },
+        badges: [],
+        mathStats: {
+          totalAnswered: 0,
+          firstAttemptCorrect: 0,
+          incorrectAttempts: 0,
+          byOperation: {
+            tambah: { correct: 0, attempts: 0 },
+            tolak: { correct: 0, attempts: 0 },
+            darab: { correct: 0, attempts: 0 },
+            bahagi: { correct: 0, attempts: 0 },
+            lain: { correct: 0, attempts: 0 }
+          }
+        }
+      };
+    }
+
+    load() {
+      try {
+        const raw = window.localStorage.getItem(this.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign(this.getDefaultData(), parsed);
+        }
+      } catch (e) {
+        if (this.memoryFallback) return this.memoryFallback;
+      }
+      return this.getDefaultData();
+    }
+
+    save() {
+      this.memoryFallback = JSON.parse(JSON.stringify(this.data));
+      try {
+        window.localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+      } catch (e) {
+        // Sandaran memori aktif apabila localStorage tidak disokong
+      }
+    }
+
+    reset() {
+      this.data = this.getDefaultData();
+      this.save();
+    }
+
+    unlockBadge(powerId) {
+      if (!this.data.badges.includes(powerId)) {
+        this.data.badges.push(powerId);
+        this.save();
+      }
+    }
+  }
+
+  // ============================================================================
+  // 3. AUDIO MANAGER (Web Audio API Prosedur — Tiada Fail Luar)
+  // ============================================================================
+  class AudioManager {
+    constructor(saveManager) {
+      this.saveManager = saveManager;
+      this.ctx = null;
+      this.bgmTimer = null;
+      this.bgmStep = 0;
+      this.bgmMode = 'kampung'; // 'kampung', 'hutan', 'boss'
+    }
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    get sfxVol() {
+      const a = this.saveManager.data.audio;
+      return a.sfxMuted ? 0 : a.sfxVol;
+    }
+
+    get musicVol() {
+      const a = this.saveManager.data.audio;
+      return a.musicMuted ? 0 : a.musicVol;
+    }
+
+    playTone(freq, duration, type = 'sine', volScale = 0.25, slideTo = null) {
+      if (this.sfxVol <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+        const v = Math.max(0.001, this.sfxVol * volScale);
+        gain.gain.setValueAtTime(v, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    playJump() { this.playTone(320, 0.14, 'triangle', 0.25, 620); }
+    playKick() { this.playTone(220, 0.09, 'square', 0.16, 110); }
+    playHeavyKick() {
+      this.playTone(170, 0.16, 'sawtooth', 0.22, 65);
+      setTimeout(() => this.playTone(280, 0.08, 'triangle', 0.18, 120), 40);
+    }
+    playDodge() { this.playTone(480, 0.12, 'sine', 0.18, 240); }
+    playEnemyHit() { this.playTone(160, 0.1, 'square', 0.2, 90); }
+    playPlayerHurt() { this.playTone(240, 0.2, 'sawtooth', 0.22, 100); }
+    playStar() {
+      this.playTone(784, 0.09, 'sine', 0.2);
+      setTimeout(() => this.playTone(1046, 0.14, 'sine', 0.22), 65);
+    }
+    playCheckpoint() {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 0.14, 'triangle', 0.22), i * 75));
+    }
+    playCorrect() {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 0.16, 'sine', 0.25), i * 80));
+    }
+    playWrong() {
+      this.playTone(260, 0.16, 'triangle', 0.22, 190);
+      setTimeout(() => this.playTone(200, 0.2, 'triangle', 0.22, 160), 130);
+    }
+    playPower() {
+      [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.24), i * 60));
+    }
+    playBossAppear() {
+      [196, 185, 174, 146].forEach((f, i) => setTimeout(() => this.playTone(f, 0.26, 'sawtooth', 0.2), i * 180));
+    }
+    playVictory() {
+      const notes = [523, 659, 784, 659, 784, 1046];
+      notes.forEach((f, i) => setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.26), i * 120));
+    }
+    playGameOver() {
+      [392, 349, 311, 261].forEach((f, i) => setTimeout(() => this.playTone(f, 0.28, 'triangle', 0.22), i * 200));
+    }
+
+    startMusic(mode = 'kampung') {
+      this.bgmMode = mode;
+      if (this.bgmTimer) clearInterval(this.bgmTimer);
+      // Melodi instrumental ceria pentatonik mesra kanak-kanak
+      const scales = {
+        kampung: [261.6, 293.7, 329.6, 392.0, 440.0, 392.0, 329.6, 293.7, 329.6, 392.0, 523.3, 440.0, 392.0, 329.6, 293.7, 261.6],
+        hutan:   [293.7, 329.6, 392.0, 440.0, 493.9, 440.0, 392.0, 329.6, 349.2, 440.0, 523.3, 493.9, 440.0, 392.0, 349.2, 293.7],
+        boss:    [220.0, 261.6, 293.7, 329.6, 293.7, 261.6, 246.9, 220.0]
+      };
+      const tempo = mode === 'boss' ? 240 : 340;
+      this.bgmTimer = setInterval(() => {
+        if (this.musicVol <= 0 || !this.ctx || this.ctx.state !== 'running') return;
+        const seq = scales[this.bgmMode] || scales.kampung;
+        const freq = seq[this.bgmStep % seq.length];
+        this.bgmStep++;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = this.bgmMode === 'boss' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          const vol = Math.max(0.001, this.musicVol * 0.08);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + (tempo / 1000) * 0.9);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + (tempo / 1000));
+        } catch (e) {}
+      }, tempo);
+    }
+
+    stopMusic() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+  }
+
+  // ============================================================================
+  // 4. INPUT MANAGER (Papan Kekunci + Multi-Touch Skrin Sentuh)
+  // ============================================================================
+  class InputManager {
+    constructor(game) {
+      this.game = game;
+      this.keys = { left: false, right: false, jump: false };
+      this.touchState = { left: false, right: false };
+      this.bindKeyboard();
+      this.bindTouchButtons();
+    }
+
+    bindKeyboard() {
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        // Sokongan papan kekunci semasa kuiz Matematik (1-4)
+        if (this.game.state === 'QUIZ') {
+          if (['1', '2', '3', '4'].includes(k)) {
+            this.game.quiz.selectByIndex(parseInt(k, 10) - 1);
+          } else if (k === 'enter' || k === ' ') {
+            const btn = document.getElementById('quiz-continue-btn');
+            if (btn && !btn.parentElement.classList.contains('hidden')) btn.click();
+          }
+          return;
+        }
+        if (this.game.state === 'DIALOGUE') {
+          if (k === 'enter' || k === ' ') {
+            document.getElementById('dialogue-next-btn').click();
+          }
+          return;
+        }
+
+        if (k === 'p' || k === 'escape') {
+          if (this.game.state === 'PLAYING' || this.game.state === 'PAUSED') {
+            this.game.togglePause();
+          }
+          return;
+        }
+
+        if (this.game.state !== 'PLAYING') return;
+
+        if (k === 'a' || e.key === 'ArrowLeft') this.keys.left = true;
+        if (k === 'd' || e.key === 'ArrowRight') this.keys.right = true;
+        if (k === 'w' || e.key === 'ArrowUp' || e.code === 'Space') {
+          e.preventDefault();
+          if (!this.keys.jump) this.game.player.requestJump();
+          this.keys.jump = true;
+        }
+        if (k === 'j') this.game.player.triggerAttack('normal');
+        if (k === 'k') this.game.player.triggerAttack('heavy');
+        if (k === 'l') this.game.player.triggerDodge();
+        if (['1', '2', '3', '4', '5'].includes(k)) {
+          this.game.powerManager.activatePower(parseInt(k, 10) - 1);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'a' || e.key === 'ArrowLeft') this.keys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') this.keys.right = false;
+        if (k === 'w' || e.key === 'ArrowUp' || e.code === 'Space') this.keys.jump = false;
+      });
+    }
+
+    bindTouchButtons() {
+      const buttons = document.querySelectorAll('#touch-controls [data-action]');
+      buttons.forEach((btn) => {
+        const action = btn.getAttribute('data-action');
+        const onStart = (e) => {
+          e.preventDefault();
+          this.game.audio.init();
+          btn.classList.add('pressed');
+          if (this.game.state !== 'PLAYING') return;
+          if (action === 'left') this.touchState.left = true;
+          else if (action === 'right') this.touchState.right = true;
+          else if (action === 'jump') this.game.player.requestJump();
+          else if (action === 'kick') this.game.player.triggerAttack('normal');
+          else if (action === 'heavyKick') this.game.player.triggerAttack('heavy');
+          else if (action === 'dodge') this.game.player.triggerDodge();
+        };
+        const onEnd = (e) => {
+          e.preventDefault();
+          btn.classList.remove('pressed');
+          if (action === 'left') this.touchState.left = false;
+          if (action === 'right') this.touchState.right = false;
+        };
+        btn.addEventListener('touchstart', onStart, { passive: false });
+        btn.addEventListener('touchend', onEnd, { passive: false });
+        btn.addEventListener('touchcancel', onEnd, { passive: false });
+        btn.addEventListener('mousedown', onStart);
+        btn.addEventListener('mouseup', onEnd);
+        btn.addEventListener('mouseleave', onEnd);
+      });
+    }
+
+    get left() { return this.keys.left || this.touchState.left; }
+    get right() { return this.keys.right || this.touchState.right; }
+
+    clearAll() {
+      this.keys.left = this.keys.right = this.keys.jump = false;
+      this.touchState.left = this.touchState.right = false;
+    }
+  }
+
+  // ============================================================================
+  // 5. PENJANA KUIZ MATEMATIK DINAMIK (DARJAH 1 & DARJAH 2)
+  // ============================================================================
+  class MathematicsQuiz {
+    constructor(game) {
+      this.game = game;
+      this.currentQuestion = null;
+      this.attempts = 0;
+      this.onCompleteCallback = null;
+      this.answeredCorrectly = false;
+    }
+
+    randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    makeNumericOptions(correct, minVal = 0, step = 1) {
+      const set = new Set([correct]);
+      let guard = 0;
+      while (set.size < 4 && guard < 60) {
+        guard++;
+        const offset = this.randInt(-6, 6) * step;
+        const cand = correct + offset;
+        if (cand >= minVal && cand !== correct) set.add(cand);
+      }
+      while (set.size < 4) set.add(correct + set.size * step);
+      return this.shuffle(Array.from(set));
+    }
+
+    /**
+     * Menjana soalan Matematik dinamik mengikut tahap (1 = Darjah 1, 2 = Darjah 2)
+     * dan topik kuasa akhlak berkaitan.
+     */
+    generateQuestion(levelNum, topic = 'campuran') {
+      if (levelNum === 1) {
+        return this.generateDarjah1(topic);
+      }
+      return this.generateDarjah2(topic);
+    }
+
+    generateDarjah1(topic) {
+      const roll = Math.random();
+      // Kuasa Sabar -> Tambah dalam lingkungan 20
+      if (topic === 'tambah' || (topic === 'campuran' && roll < 0.25)) {
+        const a = this.randInt(2, 11);
+        const b = this.randInt(2, 20 - a);
+        const ans = a + b;
+        return {
+          levelLabel: 'Matematik Darjah 1 • Tambah',
+          opKey: 'tambah',
+          text: `${a} + ${b} = ?`,
+          visual: '🍎'.repeat(Math.min(a, 10)) + ' ➕ ' + '🍏'.repeat(Math.min(b, 10)),
+          options: this.makeNumericOptions(ans, 1),
+          correct: ans,
+          hint: `Mulakan dari nombor ${a}, kemudian bilang menaik sebanyak ${b} langkah.`,
+          explanation: `Kira bersama: ${a} + ${b} = ${ans}. (${Array.from({length: b}, (_, i) => a + i + 1).join(', ')})`
+        };
+      }
+
+      // Kuasa Malu -> Tolak dalam lingkungan 20
+      if (topic === 'tolak' || (topic === 'campuran' && roll < 0.5)) {
+        const a = this.randInt(8, 20);
+        const b = this.randInt(2, a - 1);
+        const ans = a - b;
+        return {
+          levelLabel: 'Matematik Darjah 1 • Tolak',
+          opKey: 'tolak',
+          text: `${a} − ${b} = ?`,
+          visual: '⭐'.repeat(ans) + ' ' + '✖️'.repeat(Math.min(b, 8)),
+          options: this.makeNumericOptions(ans, 0),
+          correct: ans,
+          hint: `Dari ${a}, undur ke belakang sebanyak ${b} langkah.`,
+          explanation: `Jika ada ${a} bintang dan ditolak ${b}, bakinya ialah ${ans} bintang.`
+        };
+      }
+
+      // Kuasa Menolong Orang -> Masalah cerita & membilang
+      if (topic === 'cerita' || (topic === 'campuran' && roll < 0.7)) {
+        if (Math.random() < 0.5) {
+          const a = this.randInt(3, 9);
+          const b = this.randInt(2, 9);
+          const ans = a + b;
+          const items = ['buku', 'biji kurma', 'bunga', 'pensel'];
+          const item = items[this.randInt(0, items.length - 1)];
+          return {
+            levelLabel: 'Matematik Darjah 1 • Masalah Cerita',
+            opKey: 'tambah',
+            text: `Nuha mempunyai ${a} ${item}. Kawannya memberi ${b} ${item} lagi. Berapakah jumlah ${item} Nuha?`,
+            visual: '📘'.repeat(a) + ' ➕ ' + '📗'.repeat(b),
+            options: this.makeNumericOptions(ans, 1),
+            correct: ans,
+            hint: `Perkataan "jumlah" bermaksud kita perlu menambah ${a} dan ${b}.`,
+            explanation: `${a} + ${b} = ${ans} ${item}.`
+          };
+        } else {
+          const count = this.randInt(5, 14);
+          return {
+            levelLabel: 'Matematik Darjah 1 • Membilang Objek',
+            opKey: 'lain',
+            text: `Berapakah bilangan bunga di bawah ini?`,
+            visual: '🌸'.repeat(count),
+            options: this.makeNumericOptions(count, 2),
+            correct: count,
+            hint: 'Kira satu persatu dari kiri ke kanan dengan teliti.',
+            explanation: `Terdapat tepat ${count} kuntum bunga kesemuanya.`
+          };
+        }
+      }
+
+      // Kuasa Menutup Aurat -> Pola nombor, nilai tempat & banding nombor
+      const sub = this.randInt(0, 2);
+      if (sub === 0) {
+        const step = [2, 5, 10][this.randInt(0, 2)];
+        const start = step === 10 ? this.randInt(1, 4) * 10 : this.randInt(1, 4) * step;
+        const seq = [start, start + step, start + step * 2, start + step * 3, start + step * 4];
+        const ans = seq[3];
+        return {
+          levelLabel: 'Matematik Darjah 1 • Pola Nombor',
+          opKey: 'lain',
+          text: `Lengkapkan pola: ${seq[0]}, ${seq[1]}, ${seq[2]}, ___, ${seq[4]}`,
+          visual: `🔢 Bertambah ${step} setiap langkah`,
+          options: this.makeNumericOptions(ans, 1, step),
+          correct: ans,
+          hint: `Lihat perbezaan antara ${seq[0]} dan ${seq[1]}. Ia bertambah ${step}!`,
+          explanation: `${seq[2]} + ${step} = ${ans}.`
+        };
+      } else if (sub === 1) {
+        const tens = this.randInt(2, 9);
+        const ones = this.randInt(1, 9);
+        const num = tens * 10 + ones;
+        const ans = tens * 10;
+        return {
+          levelLabel: 'Matematik Darjah 1 • Nilai Digit',
+          opKey: 'lain',
+          text: `Apakah nilai digit ${tens} dalam nombor ${num}?`,
+          visual: `🔟 Puluh = ${tens} | 1️⃣ Sa = ${ones}`,
+          options: this.shuffle([ans, tens, ones, ones * 10 === ans ? ans + 10 : ones * 10]),
+          correct: ans,
+          hint: `Digit ${tens} berada di rumah puluh.`,
+          explanation: `${tens} puluh bersamaan dengan ${ans}.`
+        };
+      } else {
+        const a = this.randInt(12, 85);
+        let b = this.randInt(12, 95);
+        while (b === a) b = this.randInt(12, 95);
+        const ans = Math.max(a, b);
+        const c1 = Math.min(a, b);
+        const c2 = Math.max(1, c1 - 5);
+        const c3 = Math.max(2, c1 - 2);
+        return {
+          levelLabel: 'Matematik Darjah 1 • Banding Nombor',
+          opKey: 'lain',
+          text: `Nombor manakah yang paling besar?`,
+          visual: '⚖️ Bandingkan nilai puluh dahulu!',
+          options: this.shuffle([ans, c1, c2, c3]),
+          correct: ans,
+          hint: 'Cari nombor yang mempunyai digit puluh paling tinggi.',
+          explanation: `Antara semua pilihan, ${ans} adalah nombor yang paling besar.`
+        };
+      }
+    }
+
+    generateDarjah2(topic) {
+      const roll = Math.random();
+      // Tambah hingga 100
+      if (topic === 'tambah' || (topic === 'campuran' && roll < 0.22)) {
+        const a = this.randInt(15, 58);
+        const b = this.randInt(12, 99 - a);
+        const ans = a + b;
+        return {
+          levelLabel: 'Matematik Darjah 2 • Tambah Hingga 100',
+          opKey: 'tambah',
+          text: `${a} + ${b} = ?`,
+          visual: '➕ Tambah rumah sa dahulu, kemudian rumah puluh',
+          options: this.makeNumericOptions(ans, 10),
+          correct: ans,
+          hint: `Tambahkan sa (${a % 10} + ${b % 10}) dan puluh (${Math.floor(a / 10) * 10} + ${Math.floor(b / 10) * 10}).`,
+          explanation: `${a} + ${b} = ${ans}.`
+        };
+      }
+
+      // Tolak hingga 100
+      if (topic === 'tolak' || (topic === 'campuran' && roll < 0.44)) {
+        const a = this.randInt(45, 96);
+        const b = this.randInt(14, a - 12);
+        const ans = a - b;
+        return {
+          levelLabel: 'Matematik Darjah 2 • Tolak Hingga 100',
+          opKey: 'tolak',
+          text: `${a} − ${b} = ?`,
+          visual: '➖ Tolak dengan teliti',
+          options: this.makeNumericOptions(ans, 1),
+          correct: ans,
+          hint: `Cuba tolak puluh dahulu: ${a} − ${Math.floor(b / 10) * 10}, kemudian tolak bakinya ${b % 10}.`,
+          explanation: `${a} − ${b} = ${ans}.`
+        };
+      }
+
+      // Darab (2, 3, 4, 5, 10) & Pola
+      if (topic === 'pola_darab' || (topic === 'campuran' && roll < 0.68)) {
+        const m1 = [2, 3, 4, 5, 10][this.randInt(0, 4)];
+        const m2 = this.randInt(2, 9);
+        const ans = m1 * m2;
+        return {
+          levelLabel: 'Matematik Darjah 2 • Sifir Darab',
+          opKey: 'darab',
+          text: `${m1} × ${m2} = ?`,
+          visual: `✨ ${m2} kumpulan, setiap kumpulan ada ${m1}`,
+          options: this.makeNumericOptions(ans, 2, Math.min(m1, 3)),
+          correct: ans,
+          hint: `Tambahkan ${m1} berulang kali sebanyak ${m2} kali.`,
+          explanation: `${m1} × ${m2} = ${ans}.`
+        };
+      }
+
+      // Masalah cerita, Wang RM, Masa & Bahagi
+      const sub = this.randInt(0, 3);
+      if (sub === 0) {
+        const div = [2, 3, 4, 5, 10][this.randInt(0, 4)];
+        const q = this.randInt(2, 9);
+        const dividend = div * q;
+        return {
+          levelLabel: 'Matematik Darjah 2 • Bahagi',
+          opKey: 'bahagi',
+          text: `${dividend} ÷ ${div} = ?`,
+          visual: `➗ Bahagikan ${dividend} kepada ${div} kumpulan sama banyak`,
+          options: this.makeNumericOptions(q, 1),
+          correct: q,
+          hint: `Fikirkan sifir ${div}: ${div} darab berapa jadi ${dividend}?`,
+          explanation: `Kerana ${div} × ${q} = ${dividend}, maka ${dividend} ÷ ${div} = ${q}.`
+        };
+      } else if (sub === 1) {
+        const startRM = [10, 20, 15, 25][this.randInt(0, 3)];
+        const spend = this.randInt(3, startRM - 2);
+        const ans = startRM - spend;
+        return {
+          levelLabel: 'Matematik Darjah 2 • Wang (Ringgit Malaysia)',
+          opKey: 'tolak',
+          text: `RM${startRM} − RM${spend} = ?`,
+          visual: '💵 Kira baki wang dalam RM',
+          options: this.makeNumericOptions(ans, 1).map(v => `RM${v}`),
+          correct: `RM${ans}`,
+          hint: `Tolakkan ${spend} daripada ${startRM}.`,
+          explanation: `RM${startRM} − RM${spend} = RM${ans}.`
+        };
+      } else if (sub === 2) {
+        const boxes = this.randInt(2, 5);
+        const perBox = [2, 3, 4, 5][this.randInt(0, 3)];
+        const ans = boxes * perBox;
+        return {
+          levelLabel: 'Matematik Darjah 2 • Masalah Cerita',
+          opKey: 'darab',
+          text: `Nuha ada ${boxes} kotak pensel. Setiap kotak ada ${perBox} batang pensel. Berapakah jumlah pensel?`,
+          visual: '📦'.repeat(boxes) + ` (${perBox} setiap kotak)`,
+          options: this.makeNumericOptions(ans, 2),
+          correct: ans,
+          hint: `Darabkan bilangan kotak (${boxes}) dengan isi setiap kotak (${perBox}).`,
+          explanation: `${boxes} × ${perBox} = ${ans} batang pensel.`
+        };
+      } else {
+        const startHour = this.randInt(4, 6);
+        const arriveHour = startHour - this.randInt(1, 2);
+        const ans = startHour - arriveHour;
+        return {
+          levelLabel: 'Matematik Darjah 2 • Masa & Waktu',
+          opKey: 'lain',
+          text: `Kelas mengaji bermula pukul ${startHour} petang. Nuha sampai pukul ${arriveHour} petang. Berapa jam lebih awal Nuha sampai?`,
+          visual: `🕒 Pukul ${arriveHour}:00 ➔ Pukul ${startHour}:00`,
+          options: this.shuffle([`${ans} jam`, `${ans + 1} jam`, `${ans + 2} jam`, `${ans + 3} jam`]),
+          correct: `${ans} jam`,
+          hint: `Cari beza antara pukul ${startHour} dan pukul ${arriveHour}.`,
+          explanation: `${startHour} − ${arriveHour} = ${ans} jam lebih awal.`
+        };
+      }
+    }
+
+    openQuiz(levelNum, powerIndex, customBannerText, onComplete) {
+      const power = POWERS_CONFIG[powerIndex];
+      this.currentQuestion = this.generateQuestion(levelNum, power.mathTopic);
+      this.attempts = 0;
+      this.answeredCorrectly = false;
+      this.onCompleteCallback = onComplete;
+
+      this.game.state = 'QUIZ';
+      this.game.input.clearAll();
+
+      const modal = document.getElementById('quiz-modal');
+      const banner = document.getElementById('quiz-reward-banner');
+      banner.className = `rounded-2xl px-4 py-2.5 text-center font-display font-bold text-white text-sm sm:text-base shadow mb-3 bg-gradient-to-r ${power.bgClass}`;
+      banner.textContent = customBannerText || `${power.icon} Jawab soalan ini dengan betul untuk mendapatkan ${power.name}!`;
+
+      document.getElementById('quiz-meta-topic').textContent = `📚 ${this.currentQuestion.levelLabel}`;
+      document.getElementById('quiz-attempt-badge').textContent = 'Percubaan 1';
+      document.getElementById('quiz-question-text').textContent = this.currentQuestion.text;
+      document.getElementById('quiz-visual-aid').textContent = this.currentQuestion.visual;
+
+      const fb = document.getElementById('quiz-feedback');
+      const exp = document.getElementById('quiz-explanation');
+      const contWrap = document.getElementById('quiz-continue-wrap');
+      fb.classList.add('hidden');
+      exp.classList.add('hidden');
+      contWrap.classList.add('hidden');
+
+      const optionsDiv = document.getElementById('quiz-options');
+      optionsDiv.innerHTML = '';
+      this.currentQuestion.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-arcade py-3.5 px-4 bg-gradient-to-b from-sky-50 to-sky-100 hover:from-sky-100 hover:to-sky-200 text-slate-800 border-sky-300 text-lg sm:text-xl';
+        btn.innerHTML = `<span class="text-xs text-sky-600 mr-1.5 font-extrabold">[${idx + 1}]</span> ${opt}`;
+        btn.onclick = () => this.checkAnswer(opt, btn);
+        optionsDiv.appendChild(btn);
+      });
+
+      document.getElementById('quiz-continue-btn').onclick = () => {
+        modal.classList.add('hidden');
+        this.game.state = 'PLAYING';
+        if (this.onCompleteCallback) this.onCompleteCallback();
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    selectByIndex(idx) {
+      if (this.answeredCorrectly) return;
+      const btns = document.querySelectorAll('#quiz-options button');
+      if (btns[idx] && !btns[idx].disabled) btns[idx].click();
+    }
+
+    checkAnswer(selected, btnEl) {
+      if (this.answeredCorrectly) return;
+      this.attempts++;
+      const stats = this.game.saveManager.data.mathStats;
+      const opStat = stats.byOperation[this.currentQuestion.opKey] || stats.byOperation.lain;
+      opStat.attempts++;
+
+      const fb = document.getElementById('quiz-feedback');
+      const exp = document.getElementById('quiz-explanation');
+      fb.classList.remove('hidden');
+
+      if (selected === this.currentQuestion.correct) {
+        this.answeredCorrectly = true;
+        this.game.audio.playCorrect();
+        stats.totalAnswered++;
+        opStat.correct++;
+        this.game.levelStats.questionsCompleted++;
+        if (this.attempts === 1) {
+          stats.firstAttemptCorrect++;
+          this.game.levelStats.firstAttemptCorrect++;
+        }
+        this.game.saveManager.save();
+
+        btnEl.className = 'btn-arcade py-3.5 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-white text-lg sm:text-xl';
+        fb.className = 'mt-3 rounded-2xl p-3 text-center font-display font-bold text-base bg-emerald-100 text-emerald-800 border-2 border-emerald-400';
+        fb.textContent = '🌟 Tahniah, Nuha! Jawapan tepat! (+100 Skor & +1 Cas Kuasa)';
+
+        document.getElementById('quiz-continue-wrap').classList.remove('hidden');
+      } else {
+        this.game.audio.playWrong();
+        stats.incorrectAttempts++;
+        this.game.saveManager.save();
+        document.getElementById('quiz-attempt-badge').textContent = `Percubaan ${this.attempts + 1}`;
+
+        btnEl.disabled = true;
+        btnEl.className = 'py-3.5 px-4 rounded-2xl bg-rose-100 text-rose-400 border-2 border-rose-200 text-lg sm:text-xl opacity-70 cursor-not-allowed';
+        fb.className = 'mt-3 rounded-2xl p-3 text-center font-bold text-sm bg-amber-100 text-amber-900 border-2 border-amber-300';
+        fb.innerHTML = `Belum tepat. Jangan putus asa, cuba sekali lagi!<br><span class="text-xs font-extrabold text-sky-700">💡 Petunjuk: ${this.currentQuestion.hint}</span>`;
+
+        if (this.attempts >= 2) {
+          exp.classList.remove('hidden');
+          exp.innerHTML = `<strong>📐 Penjelasan Mudah:</strong> ${this.currentQuestion.explanation}`;
+        }
+      }
+    }
+  }
+
+  // ============================================================================
+  // 6. POWER MANAGER (Inventori 5 Kuasa Akhlak & Kesan Aktif)
+  // ============================================================================
+  class PowerManager {
+    constructor(game) {
+      this.game = game;
+      this.charges = [0, 0, 0, 0, 0];
+      this.activeTimers = { sabar: 0, malu: 0, aurat: 0 };
+      this.maxCharges = 3;
+      this.buildHUD();
+    }
+
+    resetForNewCampaign() {
+      this.charges = [0, 0, 0, 0, 0];
+      this.activeTimers = { sabar: 0, malu: 0, aurat: 0 };
+      this.updateHUD();
+    }
+
+    addCharge(index) {
+      if (this.charges[index] < this.maxCharges) {
+        this.charges[index]++;
+      }
+      this.game.levelStats.powersEarned++;
+      this.game.saveManager.unlockBadge(POWERS_CONFIG[index].id);
+      this.updateHUD();
+    }
+
+    activatePower(index) {
+      if (this.game.state !== 'PLAYING') return;
+      const cfg = POWERS_CONFIG[index];
+      if (!cfg) return;
+
+      if (this.charges[index] <= 0) {
+        this.game.showToast(`Tiada cas ${cfg.name}! Kumpul Bebola Kuasa untuk mencas.`);
+        return;
+      }
+
+      // Halang penggunaan Kuasa Menolong Orang jika HP sudah penuh
+      if (cfg.id === 'tolong' && this.game.player.hp >= 100) {
+        this.game.showToast('Nyawa Nuha sudah penuh (100%)! Simpan kuasa ini untuk nanti.');
+        return;
+      }
+
+      this.charges[index]--;
+      this.game.levelStats.powersUsed++;
+      this.game.saveManager.unlockBadge(cfg.id);
+      this.game.audio.playPower();
+      this.game.player.playPowerAnim();
+      this.game.showToast(`${cfg.icon} ${cfg.name}: "${cfg.dialogue}"`, 3.2);
+
+      const p = this.game.player;
+      if (cfg.id === 'sabar') {
+        this.activeTimers.sabar = cfg.duration;
+        this.game.spawnBurst(p.cx, p.cy, '#facc15', 22);
+      } else if (cfg.id === 'malu') {
+        this.activeTimers.malu = cfg.duration;
+        this.game.spawnBurst(p.cx, p.cy, '#c084fc', 26);
+        // Bekukan musuh berdekatan
+        this.game.enemies.forEach((e) => {
+          if (Math.hypot(e.cx - p.cx, e.cy - p.cy) < 520) {
+            e.frozenTimer = cfg.duration;
+          }
+        });
+        if (this.game.boss && this.game.boss.active && Math.hypot(this.game.boss.cx - p.cx, this.game.boss.cy - p.cy) < 560) {
+          this.game.boss.frozenTimer = 3.0;
+        }
+      } else if (cfg.id === 'tolong') {
+        const before = p.hp;
+        p.hp = Math.min(100, p.hp + 40);
+        const healed = Math.round(p.hp - before);
+        this.game.spawnFloatingText(p.cx, p.y - 10, `+${healed} HP 💚`, '#10b981');
+        this.game.spawnBurst(p.cx, p.cy, '#34d399', 24, 'heart');
+      } else if (cfg.id === 'aurat') {
+        this.activeTimers.aurat = cfg.duration;
+        this.game.spawnBurst(p.cx, p.cy, '#38bdf8', 22);
+      } else if (cfg.id === 'mulut') {
+        // Gelombang tenaga putih menolak musuh & 50 HP kerosakan (25 HP pada bos)
+        this.game.shockwaves.push({ x: p.cx, y: p.cy, r: 20, maxR: 290, alpha: 1 });
+        this.game.enemies.forEach((e) => {
+          const dist = Math.hypot(e.cx - p.cx, e.cy - p.cy);
+          if (dist < 300) {
+            const dir = e.cx >= p.cx ? 1 : -1;
+            e.takeDamage(50, dir * 420);
+          }
+        });
+        if (this.game.boss && this.game.boss.active && Math.hypot(this.game.boss.cx - p.cx, this.game.boss.cy - p.cy) < 330) {
+          const dir = this.game.boss.cx >= p.cx ? 1 : -1;
+          this.game.boss.takeDamage(25, dir * 180);
+        }
+      }
+
+      this.updateHUD();
+    }
+
+    update(dt) {
+      let changed = false;
+      for (const key of Object.keys(this.activeTimers)) {
+        if (this.activeTimers[key] > 0) {
+          this.activeTimers[key] = Math.max(0, this.activeTimers[key] - dt);
+          changed = true;
+        }
+      }
+      if (changed) this.updateActiveTimersUI();
+    }
+
+    buildHUD() {
+      const container = document.getElementById('power-inventory');
+      container.innerHTML = '';
+      POWERS_CONFIG.forEach((p, idx) => {
+        const slot = document.createElement('button');
+        slot.id = `power-slot-${idx}`;
+        slot.className = `power-slot w-13 h-13 sm:w-16 sm:h-16 bg-gradient-to-br ${p.bgClass} flex flex-col items-center justify-center text-white`;
+        slot.onclick = () => this.activatePower(idx);
+        slot.innerHTML = `
+          <span class="absolute top-0.5 left-1 text-[9px] font-black bg-slate-900/60 px-1 rounded">${p.key}</span>
+          <span class="text-xl sm:text-2xl leading-none drop-shadow">${p.icon}</span>
+          <span class="text-[9px] sm:text-[10px] font-display font-bold leading-tight mt-0.5 drop-shadow">${p.shortName}</span>
+          <span id="power-charge-${idx}" class="absolute bottom-0.5 right-1 text-[10px] font-black bg-slate-900/80 text-amber-300 px-1.5 rounded-full">0</span>
+        `;
+        container.appendChild(slot);
+      });
+    }
+
+    updateHUD() {
+      POWERS_CONFIG.forEach((p, idx) => {
+        const slot = document.getElementById(`power-slot-${idx}`);
+        const badge = document.getElementById(`power-charge-${idx}`);
+        if (!slot || !badge) return;
+        badge.textContent = this.charges[idx];
+        slot.classList.toggle('empty', this.charges[idx] <= 0);
+        const isActive = (p.id === 'sabar' && this.activeTimers.sabar > 0) ||
+                         (p.id === 'malu' && this.activeTimers.malu > 0) ||
+                         (p.id === 'aurat' && this.activeTimers.aurat > 0);
+        slot.classList.toggle('active-glow', isActive);
+      });
+      this.updateActiveTimersUI();
+    }
+
+    updateActiveTimersUI() {
+      const bar = document.getElementById('active-powers-bar');
+      if (!bar) return;
+      let html = '';
+      if (this.activeTimers.sabar > 0) {
+        html += `<div class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 font-display font-bold text-xs shadow border border-white">🛡️ Sabar: ${this.activeTimers.sabar.toFixed(1)}s</div>`;
+      }
+      if (this.activeTimers.malu > 0) {
+        html += `<div class="px-2.5 py-0.5 rounded-full bg-purple-500 text-white font-display font-bold text-xs shadow border border-white">🌸 Beku: ${this.activeTimers.malu.toFixed(1)}s</div>`;
+      }
+      if (this.activeTimers.aurat > 0) {
+        html += `<div class="px-2.5 py-0.5 rounded-full bg-sky-500 text-white font-display font-bold text-xs shadow border border-white">💠 Perisai -75%: ${this.activeTimers.aurat.toFixed(1)}s</div>`;
+      }
+      bar.innerHTML = html;
+    }
+  }
+
+  // ============================================================================
+  // 7. LUKISAN WATAK NUHA (KONSISTEN DENGAN GAMBAR RUJUKAN)
+  // ============================================================================
+  /**
+   * Melukis kepala & tudung bercorak bunga Nuha (digunakan dalam permainan, HUD, Menu & Dialog)
+   */
+  function drawNuhaHead(ctx, x, y, scale = 1, expr = 'happy') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Bahagian belakang tudung putih bercorak bunga biru/merah jambu
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(0, -2, 21, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Corak bunga kecil biru & merah jambu pada tudung
+    const flowers = [
+      { fx: -12, fy: -11, c: '#60a5fa' },
+      { fx: 9, fy: -14, c: '#f472b6' },
+      { fx: -15, fy: 2, c: '#fb7185' },
+      { fx: 14, fy: -3, c: '#38bdf8' },
+      { fx: -4, fy: -17, c: '#f472b6' }
+    ];
+    flowers.forEach(f => {
+      ctx.fillStyle = f.c;
+      ctx.beginPath();
+      ctx.arc(f.fx, f.fy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(f.fx, f.fy, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Anak tudung (hijau pudina lembut di dahi)
+    ctx.fillStyle = '#99f6e4';
+    ctx.beginPath();
+    ctx.arc(2, -1, 15.5, Math.PI * 1.1, Math.PI * 1.95);
+    ctx.fill();
+
+    // Wajah bulat ceria Nuha
+    ctx.fillStyle = '#fcd5b5';
+    ctx.beginPath();
+    ctx.ellipse(2.5, 2, 13.5, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pipi kemerahan
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(-4, 6, 3.2, 2, 0, 0, Math.PI * 2);
+    ctx.ellipse(10, 6, 3.2, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Kening coklat gelap
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4, -4); ctx.quadraticCurveTo(-1, -6, 1.5, -4);
+    ctx.moveTo(6, -4);  ctx.quadraticCurveTo(9, -6, 11.5, -4);
+    ctx.stroke();
+
+    // Mata besar coklat bersinar
+    if (expr === 'hurt') {
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-3, -1); ctx.lineTo(1, 2); ctx.moveTo(1, -1); ctx.lineTo(-3, 2);
+      ctx.moveTo(7, -1); ctx.lineTo(11, 2); ctx.moveTo(11, -1); ctx.lineTo(7, 2);
+      ctx.stroke();
+    } else {
+      [[-1, 0.5], [9, 0.5]].forEach(([ex, ey]) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 3.2, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath();
+        ctx.arc(ex + 0.6, ey + 0.2, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex + 1.3, ey - 0.8, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Senyuman / Ekspresi Mulut
+    ctx.strokeStyle = '#9a3412';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    if (expr === 'hurt') {
+      ctx.arc(4, 9.5, 3, Math.PI * 1.15, Math.PI * 1.85);
+    } else if (expr === 'attack') {
+      ctx.fillStyle = '#fb7185';
+      ctx.arc(4.5, 7.5, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.arc(4.2, 6.2, 4.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    }
+    ctx.stroke();
+
+    // Lilitan tudung di leher
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.ellipse(0, 16, 15, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    // Corak kecil di lilitan leher
+    ctx.fillStyle = '#60a5fa';
+    ctx.beginPath(); ctx.arc(-6, 16, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath(); ctx.arc(5, 16.5, 2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // 8. KELAS PEMAIN — NUHA (FIZIK, ANIMASI, PERTEMPURAN & NYAWA)
+  // ============================================================================
+  class Player {
+    constructor(game) {
+      this.game = game;
+      this.w = 42;
+      this.h = 74;
+      this.resetFull(120, 400);
+    }
+
+    resetFull(x, y) {
+      this.x = x;
+      this.y = y;
+      this.vx = 0;
+      this.vy = 0;
+      this.facing = 1;
+      this.onGround = false;
+      this.lives = 3;
+      this.hp = 100;
+      this.invulnTimer = 0;
+      this.coyoteTimer = 0;
+      this.jumpBuffer = 0;
+
+      // Pertempuran & Cooldown
+      this.attackType = null; // 'normal', 'heavy', 'jump'
+      this.attackTimer = 0;
+      this.attackHitIds = new Set();
+      this.cdNormal = 0;
+      this.cdHeavy = 0;
+      this.cdDodge = 0;
+      this.dodgeTimer = 0;
+      this.hurtTimer = 0;
+      this.powerAnimTimer = 0;
+      this.comboCount = 0;
+      this.comboTimer = 0;
+
+      this.animTime = 0;
+      this.state = 'idle';
+      this.checkpointX = x;
+      this.checkpointY = y;
+    }
+
+    get cx() { return this.x + this.w / 2; }
+    get cy() { return this.y + this.h / 2; }
+
+    requestJump() {
+      this.jumpBuffer = 0.14;
+    }
+
+    triggerAttack(type) {
+      if (this.dodgeTimer > 0 || this.hurtTimer > 0.25) return;
+      if (!this.onGround) {
+        if (this.cdNormal > 0) return;
+        this.attackType = 'jump';
+        this.attackTimer = 0.26;
+        this.cdNormal = 0.35;
+        this.attackHitIds.clear();
+        this.game.audio.playKick();
+        return;
+      }
+
+      if (type === 'normal') {
+        if (this.cdNormal > 0) return;
+        this.attackType = 'normal';
+        this.attackTimer = 0.22;
+        this.cdNormal = 0.35;
+        this.attackHitIds.clear();
+        this.game.audio.playKick();
+      } else if (type === 'heavy') {
+        if (this.cdHeavy > 0) return;
+        this.attackType = 'heavy';
+        this.attackTimer = 0.34;
+        this.cdHeavy = 0.8;
+        this.attackHitIds.clear();
+        this.vx = this.facing * 180;
+        this.game.audio.playHeavyKick();
+      }
+    }
+
+    triggerDodge() {
+      if (this.cdDodge > 0 || this.dodgeTimer > 0) return;
+      this.dodgeTimer = 0.28;
+      this.cdDodge = 2.0;
+      this.invulnTimer = Math.max(this.invulnTimer, 0.35);
+      this.vx = this.facing * 490;
+      this.game.audio.playDodge();
+      this.game.spawnBurst(this.cx, this.cy, '#e0f2fe', 10);
+    }
+
+    playPowerAnim() {
+      this.powerAnimTimer = 0.45;
+    }
+
+    takeDamage(rawDamage, knockDir = -1) {
+      if (this.invulnTimer > 0 || this.dodgeTimer > 0) return;
+      if (this.game.powerManager.activeTimers.sabar > 0) {
+        this.game.spawnFloatingText(this.cx, this.y - 10, 'TERHALANG! 🛡️', '#facc15');
+        this.game.audio.playDodge();
+        return;
+      }
+
+      const diffMult = DIFFICULTY_SETTINGS[this.game.saveManager.data.difficulty].dmgMult;
+      let dmg = Math.max(1, Math.round(rawDamage * diffMult));
+
+      // Kuasa Menutup Aurat mengurangkan 75% kerosakan
+      if (this.game.powerManager.activeTimers.aurat > 0) {
+        dmg = Math.max(1, Math.round(dmg * 0.25));
+      }
+
+      this.hp = Math.max(0, this.hp - dmg);
+      this.invulnTimer = 1.2; // 1.2 saat kebal sementara selepas kena serangan
+      this.hurtTimer = 0.35;
+      this.vx = knockDir * 240;
+      this.vy = -240;
+      this.comboCount = 0;
+
+      this.game.audio.playPlayerHurt();
+      this.game.spawnFloatingText(this.cx, this.y - 10, `-${dmg} HP`, '#f43f5e');
+      this.game.screenShake = 0.18;
+
+      if (this.hp <= 0) {
+        this.loseLife();
+      }
+      this.game.updateHUD();
+    }
+
+    loseLife() {
+      this.lives--;
+      if (this.lives > 0) {
+        // Muncul semula di checkpoint terakhir dengan 100% HP & 3 saat kebal
+        this.hp = 100;
+        this.x = this.checkpointX;
+        this.y = this.checkpointY - 10;
+        this.vx = 0;
+        this.vy = 0;
+        this.invulnTimer = 3.0;
+        this.game.showToast(`Nyawa berkurang! Baki nyawa: ${this.lives}. Teruskan usaha, Nuha!`, 3.0);
+        this.game.spawnBurst(this.cx, this.cy, '#fde047', 20);
+      } else {
+        this.game.triggerGameOver();
+      }
+    }
+
+    getAttackHitbox() {
+      if (this.attackTimer <= 0) return null;
+      const reach = this.attackType === 'heavy' ? 62 : 48;
+      const hx = this.facing === 1 ? this.x + this.w - 6 : this.x - reach + 6;
+      const hy = this.attackType === 'jump' ? this.y + 22 : this.y + 18;
+      return {
+        x: hx,
+        y: hy,
+        w: reach,
+        h: 44,
+        damage: this.attackType === 'heavy' ? 30 : (this.attackType === 'jump' ? 25 : 15),
+        knockback: this.attackType === 'heavy' ? 420 : 180
+      };
+    }
+
+    update(dt, platforms, worldWidth) {
+      this.animTime += dt;
+      if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      if (this.cdNormal > 0) this.cdNormal = Math.max(0, this.cdNormal - dt);
+      if (this.cdHeavy > 0) this.cdHeavy = Math.max(0, this.cdHeavy - dt);
+      if (this.cdDodge > 0) this.cdDodge = Math.max(0, this.cdDodge - dt);
+      if (this.attackTimer > 0) this.attackTimer = Math.max(0, this.attackTimer - dt);
+      if (this.hurtTimer > 0) this.hurtTimer = Math.max(0, this.hurtTimer - dt);
+      if (this.powerAnimTimer > 0) this.powerAnimTimer = Math.max(0, this.powerAnimTimer - dt);
+      if (this.comboTimer > 0) {
+        this.comboTimer -= dt;
+        if (this.comboTimer <= 0) this.comboCount = 0;
+      }
+
+      // Kawalan pergerakan mendatar
+      const moveSpeed = 305;
+      if (this.dodgeTimer > 0) {
+        this.dodgeTimer -= dt;
+      } else if (this.hurtTimer <= 0.12) {
+        const left = this.game.input.left;
+        const right = this.game.input.right;
+        if (left && !right) {
+          this.vx = -moveSpeed;
+          this.facing = -1;
+        } else if (right && !left) {
+          this.vx = moveSpeed;
+          this.facing = 1;
+        } else {
+          this.vx *= Math.pow(0.001, dt);
+          if (Math.abs(this.vx) < 8) this.vx = 0;
+        }
+      }
+
+      // Coyote time & Jump buffer
+      if (this.onGround) this.coyoteTimer = 0.12;
+      else this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+
+      if (this.jumpBuffer > 0) {
+        this.jumpBuffer -= dt;
+        if (this.coyoteTimer > 0) {
+          this.vy = -595;
+          this.onGround = false;
+          this.coyoteTimer = 0;
+          this.jumpBuffer = 0;
+          this.game.audio.playJump();
+          this.game.spawnBurst(this.cx, this.y + this.h, '#ffffff', 6);
+        }
+      }
+
+      // Graviti
+      this.vy = Math.min(920, this.vy + 1420 * dt);
+
+      // Kemas kini X & semak sempadan dunia
+      this.x += this.vx * dt;
+      const minX = this.game.bossArenaActive ? this.game.bossArenaMinX : 10;
+      this.x = Math.max(minX, Math.min(worldWidth - this.w - 10, this.x));
+
+      // Kemas kini Y & perlanggaran platform
+      const prevBottom = this.y + this.h;
+      this.y += this.vy * dt;
+      this.onGround = false;
+
+      for (const plat of platforms) {
+        const overlapX = this.x + this.w - 6 > plat.x && this.x + 6 < plat.x + plat.w;
+        if (!overlapX) continue;
+
+        if (plat.oneWay) {
+          if (this.vy >= 0 && prevBottom <= plat.y + 12 && this.y + this.h >= plat.y) {
+            this.y = plat.y - this.h;
+            this.vy = 0;
+            this.onGround = true;
+            if (plat.dx) this.x += plat.dx;
+          }
+        } else {
+          // Platform pepejal (tanah)
+          if (this.vy >= 0 && prevBottom <= plat.y + 22 && this.y + this.h >= plat.y) {
+            this.y = plat.y - this.h;
+            this.vy = 0;
+            this.onGround = true;
+          }
+        }
+      }
+
+      // Jatuh ke dalam gaung (jika ada) -> tolak nyawa / kembali ke checkpoint
+      if (this.y > 760) {
+        this.takeDamage(35, -this.facing);
+        if (this.hp > 0) {
+          this.x = this.checkpointX;
+          this.y = this.checkpointY - 20;
+          this.vy = 0;
+        }
+      }
+
+      // Tentukan keadaan animasi
+      if (this.hurtTimer > 0) this.state = 'hurt';
+      else if (this.powerAnimTimer > 0) this.state = 'power';
+      else if (this.dodgeTimer > 0) this.state = 'dodge';
+      else if (this.attackTimer > 0) this.state = this.attackType;
+      else if (!this.onGround) this.state = this.vy < 0 ? 'jump' : 'fall';
+      else if (Math.abs(this.vx) > 25) this.state = 'run';
+      else this.state = 'idle';
+    }
+
+    draw(ctx) {
+      ctx.save();
+      // Kesan kelipan kebal sementara
+      if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 14) % 2 === 0 && this.game.powerManager.activeTimers.sabar <= 0) {
+        ctx.globalAlpha = 0.55;
+      }
+
+      ctx.translate(this.cx, this.y + this.h);
+      ctx.scale(this.facing, 1);
+
+      // Bayang di atas tanah
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const walkCycle = this.state === 'run' ? Math.sin(this.animTime * 15) : 0;
+      const bob = this.state === 'idle' ? Math.sin(this.animTime * 4) * 2 : Math.abs(walkCycle) * -3;
+
+      if (this.state === 'dodge') ctx.rotate(0.28);
+
+      // 1. Beg Galas Kuning Mustard dengan Bulan Sabit & Bunga
+      ctx.save();
+      ctx.translate(-14, -44 + bob);
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.roundRect(-8, 0, 14, 24, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Bulan sabit kecil di beg
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(-1, 8, 3.2, 0.4, Math.PI * 1.6);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Seluar Biru Gelap & Kasut Merah Jambu
+      const drawLeg = (hipX, angle, isKicking = false) => {
+        ctx.save();
+        ctx.translate(hipX, -24 + bob);
+        ctx.rotate(angle);
+        // Seluar longgar biru slate
+        ctx.fillStyle = '#3b5998';
+        ctx.beginPath();
+        ctx.roundRect(-5.5, 0, 11, 18, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        // Kasut sukan merah jambu berjalur putih
+        ctx.fillStyle = '#e1708a';
+        ctx.beginPath();
+        ctx.roundRect(-5, 16, 15, 7, 3.5);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-5, 21.5, 15, 2.2);
+        if (isKicking) {
+          // Kesan angin tendangan
+          ctx.fillStyle = this.attackType === 'heavy' ? 'rgba(251, 146, 60, 0.7)' : 'rgba(56, 189, 248, 0.65)';
+          ctx.beginPath();
+          ctx.arc(10, 18, this.attackType === 'heavy' ? 14 : 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      if (this.state === 'normal' || this.state === 'heavy' || this.state === 'jump') {
+        drawLeg(-5, 0.25, false);
+        drawLeg(4, -1.45, true); // Kaki menendang ke hadapan!
+      } else if (this.state === 'jump' || this.state === 'fall') {
+        drawLeg(-5, 0.35);
+        drawLeg(5, -0.35);
+      } else {
+        drawLeg(-5, walkCycle * 0.55);
+        drawLeg(5, -walkCycle * 0.55);
+      }
+
+      // 3. Baju Tunik Hijau Pudina (Mint) dengan Sulaman Bawah
+      ctx.save();
+      ctx.translate(0, -48 + bob);
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.moveTo(-11, 0);
+      ctx.lineTo(11, 0);
+      ctx.lineTo(15, 28);
+      ctx.lineTo(-15, 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Jalur sulaman bunga merah jambu di hujung baju
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(-13.5, 23, 27, 2.8);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(-3, 2, 6, 10);
+
+      // Lengan baju hijau pudina
+      ctx.save();
+      ctx.translate(7, 4);
+      const armAngle = this.state === 'power' ? -2.2 : (this.attackTimer > 0 ? -0.9 : -walkCycle * 0.5);
+      ctx.rotate(armAngle);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.beginPath();
+      ctx.roundRect(-3.5, 0, 7, 16, 3.5);
+      ctx.fill();
+      ctx.fillStyle = '#fcd5b5';
+      ctx.beginPath();
+      ctx.arc(0, 17, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+
+      // 4. Kepala & Tudung Nuha
+      const expr = this.state === 'hurt' ? 'hurt' : (this.attackTimer > 0 ? 'attack' : 'happy');
+      drawNuhaHead(ctx, 0, -58 + bob, 0.88, expr);
+
+      ctx.restore();
+
+      // 5. Kesan Visual Perisai Kuasa Akhlak
+      const timers = this.game.powerManager.activeTimers;
+      if (timers.sabar > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#facc15';
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(this.cx, this.cy, 46 + Math.sin(this.animTime * 8) * 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (timers.aurat > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 4]);
+        ctx.beginPath();
+        ctx.arc(this.cx, this.cy, 41, this.animTime * 2, this.animTime * 2 + Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  // ============================================================================
+  // 9. KELAS MUSUH FANTASI MESRA KANAK-KANAK (AI & ANIMASI)
+  // ============================================================================
+  class Enemy {
+    constructor(game, type, x, y, patrolMin, patrolMax) {
+      this.game = game;
+      this.id = Math.random().toString(36).slice(2);
+      this.type = type;
+      this.x = x;
+      this.y = y;
+      this.baseY = y;
+      this.patrolMin = patrolMin;
+      this.patrolMax = patrolMax;
+      this.vx = 0;
+      this.vy = 0;
+      this.facing = -1;
+      this.dead = false;
+      this.animTime = Math.random() * 6;
+      this.hurtFlash = 0;
+      this.frozenTimer = 0;
+      this.attackTelegraph = 0;
+      this.attackCooldown = 1.0;
+      this.shieldUp = false;
+      this.shieldTimer = 2.5;
+
+      const specs = {
+        hantuKecil:   { name: 'Hantu Kecil',   hp: 30,  dmg: 5,  speed: 75,  w: 44, h: 46, flying: false },
+        hantuTerbang: { name: 'Hantu Terbang', hp: 45,  dmg: 10, speed: 105, w: 46, h: 42, flying: true  },
+        jinBayang:    { name: 'Jin Bayang',    hp: 60,  dmg: 15, speed: 115, w: 50, h: 64, flying: false },
+        jinPantas:    { name: 'Jin Pantas',    hp: 80,  dmg: 18, speed: 175, w: 48, h: 60, flying: false },
+        jinPenjaga:   { name: 'Jin Penjaga',   hp: 100, dmg: 20, speed: 85,  w: 56, h: 68, flying: false }
+      };
+      const s = specs[type] || specs.hantuKecil;
+      this.name = s.name;
+      this.maxHp = s.hp;
+      this.hp = s.hp;
+      this.damage = s.dmg;
+      this.baseSpeed = s.speed;
+      this.w = s.w;
+      this.h = s.h;
+      this.flying = s.flying;
+    }
+
+    get cx() { return this.x + this.w / 2; }
+    get cy() { return this.y + this.h / 2; }
+
+    takeDamage(dmg, knockVx = 0) {
+      if (this.dead) return;
+      // Jin Penjaga menangkis serangan jika perisai aktif
+      if (this.type === 'jinPenjaga' && this.shieldUp) {
+        this.game.spawnFloatingText(this.cx, this.y - 12, 'PERISAI! 🛡️', '#93c5fd');
+        this.game.audio.playDodge();
+        return;
+      }
+      this.hp -= dmg;
+      this.hurtFlash = 0.22;
+      this.vx = knockVx;
+      this.game.audio.playEnemyHit();
+      this.game.spawnFloatingText(this.cx, this.y - 10, `-${dmg}`, '#fbbf24');
+      this.game.spawnBurst(this.cx, this.cy, '#fde047', 8);
+
+      if (this.hp <= 0) {
+        this.dead = true;
+        this.game.addScore(50);
+        this.game.levelStats.enemiesDefeated++;
+        // Hilang menjadi awan asap ajaib & bintang tanpa keganasan
+        this.game.spawnBurst(this.cx, this.cy, '#e2e8f0', 18, 'star');
+        this.game.spawnFloatingText(this.cx, this.y - 14, '+50 ⭐', '#34d399');
+      }
+    }
+
+    update(dt, player, platforms) {
+      if (this.dead) return;
+      this.animTime += dt;
+      if (this.hurtFlash > 0) this.hurtFlash -= dt;
+      if (this.attackCooldown > 0) this.attackCooldown -= dt;
+
+      if (this.frozenTimer > 0) {
+        this.frozenTimer -= dt;
+        return;
+      }
+
+      const speedMult = DIFFICULTY_SETTINGS[this.game.saveManager.data.difficulty].speedMult;
+      const spd = this.baseSpeed * speedMult;
+      const distX = player.cx - this.cx;
+      const distY = player.cy - this.cy;
+      const dist = Math.hypot(distX, distY);
+
+      // Logik perisai Jin Penjaga
+      if (this.type === 'jinPenjaga') {
+        this.shieldTimer -= dt;
+        if (this.shieldTimer <= 0) {
+          this.shieldUp = !this.shieldUp;
+          this.shieldTimer = this.shieldUp ? 2.6 : 2.8;
+        }
+      }
+
+      if (this.flying) {
+        // Hantu Terbang: terapung & menyambar lembut
+        if (dist < 320 && this.attackCooldown <= 0) {
+          this.facing = distX >= 0 ? 1 : -1;
+          this.vx = this.facing * spd * 1.25;
+          this.y += Math.sign(player.cy - this.cy) * 85 * dt;
+        } else {
+          if (this.x <= this.patrolMin) this.facing = 1;
+          if (this.x >= this.patrolMax) this.facing = -1;
+          this.vx = this.facing * spd;
+          this.y = this.baseY + Math.sin(this.animTime * 3.2) * 26;
+        }
+        this.x += this.vx * dt;
+      } else {
+        // Musuh darat
+        if (this.hurtFlash <= 0.05) {
+          if (dist < 280 && Math.abs(distY) < 110) {
+            this.facing = distX >= 0 ? 1 : -1;
+            if (this.type === 'jinPantas' && dist < 210 && this.attackCooldown <= 0) {
+              if (this.attackTelegraph <= 0) {
+                this.attackTelegraph = 0.45;
+                this.vx = 0;
+              } else {
+                this.attackTelegraph -= dt;
+                if (this.attackTelegraph <= 0) {
+                  this.vx = this.facing * spd * 2.1;
+                  this.attackCooldown = 2.0;
+                }
+              }
+            } else if (dist > 45) {
+              this.vx = this.facing * spd;
+            } else {
+              this.vx = 0;
+            }
+          } else {
+            if (this.x <= this.patrolMin) this.facing = 1;
+            if (this.x >= this.patrolMax) this.facing = -1;
+            this.vx = this.facing * spd * 0.75;
+          }
+        } else {
+          this.vx *= 0.88;
+        }
+
+        this.vy = Math.min(850, this.vy + 1350 * dt);
+        this.x += this.vx * dt;
+        const prevBottom = this.y + this.h;
+        this.y += this.vy * dt;
+        for (const plat of platforms) {
+          if (this.x + this.w - 6 > plat.x && this.x + 6 < plat.x + plat.w) {
+            if (this.vy >= 0 && prevBottom <= plat.y + 18 && this.y + this.h >= plat.y) {
+              this.y = plat.y - this.h;
+              this.vy = 0;
+            }
+          }
+        }
+      }
+
+      // Perlanggaran dengan Nuha
+      if (this.rectsOverlap(this, player)) {
+        player.takeDamage(this.damage, player.cx >= this.cx ? 1 : -1);
+      }
+    }
+
+    rectsOverlap(a, b) {
+      return a.x + 6 < b.x + b.w - 6 && a.x + a.w - 6 > b.x + 6 &&
+             a.y + 6 < b.y + b.h - 6 && a.y + a.h - 6 > b.y + 6;
+    }
+
+    draw(ctx) {
+      if (this.dead) return;
+      ctx.save();
+      ctx.translate(this.cx, this.cy);
+
+      const bob = Math.sin(this.animTime * 5) * 4;
+      ctx.translate(0, bob);
+
+      // Amaran serangan Jin Pantas
+      if (this.attackTelegraph > 0) {
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 20px Fredoka';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', 0, -this.h / 2 - 18);
+      }
+
+      if (this.type === 'hantuKecil' || this.type === 'hantuTerbang') {
+        // Hantu kartun comel bercahaya biru-putih (diinspirasikan dari gambar rujukan 2)
+        const glow = this.type === 'hantuTerbang' ? 'rgba(192, 132, 252, 0.45)' : 'rgba(103, 232, 249, 0.45)';
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = this.hurtFlash > 0 ? '#fecdd3' : (this.type === 'hantuTerbang' ? '#f3e8ff' : '#ecfeff');
+        ctx.strokeStyle = this.type === 'hantuTerbang' ? '#a855f7' : '#22d3ee';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, -4, 19, Math.PI, 0);
+        ctx.lineTo(19, 14);
+        ctx.quadraticCurveTo(10, 20, 4, 14);
+        ctx.quadraticCurveTo(0, 20, -6, 14);
+        ctx.quadraticCurveTo(-13, 20, -19, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Mata comel & mulut bulat "o"
+        ctx.fillStyle = '#0e7490';
+        ctx.beginPath();
+        ctx.ellipse(-6 * this.facing + 4 * this.facing, -4, 2.3, 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(2 * this.facing + 4 * this.facing, -4, 2.3, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(2 * this.facing, 4, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Jin Bayang / Jin Pantas / Jin Penjaga (Kartun bayang ungu/biru mesra kanak-kanak)
+        const colors = {
+          jinBayang: ['#4c1d95', '#a855f7'],
+          jinPantas: ['#1e3a8a', '#38bdf8'],
+          jinPenjaga: ['#312e81', '#818cf8']
+        };
+        const [bodyC, glowC] = colors[this.type] || colors.jinBayang;
+        ctx.fillStyle = this.hurtFlash > 0 ? '#fda4af' : bodyC;
+        ctx.strokeStyle = glowC;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-this.w / 2 + 3, -this.h / 2 + 4, this.w - 6, this.h - 8, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        // Mata bercahaya mesra kartun
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(-6 + this.facing * 4, -8, 4.5, 5.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(6 + this.facing * 4, -8, 4.5, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath();
+        ctx.arc(-5 + this.facing * 5, -8, 2, 0, Math.PI * 2);
+        ctx.arc(7 + this.facing * 5, -8, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Perisai Jin Penjaga
+        if (this.type === 'jinPenjaga' && this.shieldUp) {
+          ctx.strokeStyle = '#60a5fa';
+          ctx.fillStyle = 'rgba(96, 165, 250, 0.35)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(this.facing * 18, 0, 26, -Math.PI / 2, Math.PI / 2, this.facing < 0);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Kesan beku Kuasa Malu
+      if (this.frozenTimer > 0) {
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.42)';
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-this.w / 2 - 4, -this.h / 2 - 4, this.w + 8, this.h + 8, 12);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Bar HP di atas musuh
+      const barW = 44;
+      const bx = this.cx - barW / 2;
+      const by = this.y - 12;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.fillRect(bx, by, barW, 6);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(bx + 1, by + 1, (barW - 2) * Math.max(0, this.hp / this.maxHp), 4);
+    }
+  }
+
+  // ============================================================================
+  // 10. KELAS BOS (RAJA BAYANG & RAJA JIN PENGGANGGU)
+  // ============================================================================
+  class Boss {
+    constructor(game, levelNum, x, y) {
+      this.game = game;
+      this.levelNum = levelNum;
+      this.id = 'boss_' + levelNum;
+      this.name = levelNum === 1 ? 'RAJA BAYANG' : 'RAJA JIN PENGGANGGU';
+      this.maxHp = levelNum === 1 ? 250 : 450;
+      this.hp = this.maxHp;
+      this.damage = levelNum === 1 ? 20 : 25;
+      this.x = x;
+      this.y = y;
+      this.w = levelNum === 1 ? 96 : 112;
+      this.h = levelNum === 1 ? 102 : 118;
+      this.vx = 0;
+      this.vy = 0;
+      this.facing = -1;
+      this.active = false;
+      this.dead = false;
+      this.animTime = 0;
+      this.hurtFlash = 0;
+      this.frozenTimer = 0;
+      this.barrierActive = false;
+      this.phase1QuizDone = false;
+      this.phase2QuizDone = false;
+      this.aiTimer = 1.6;
+      this.state = 'idle'; // 'idle', 'telegraph', 'charge', 'stomp'
+      this.telegraphText = '';
+    }
+
+    get cx() { return this.x + this.w / 2; }
+    get cy() { return this.y + this.h / 2; }
+
+    activate() {
+      if (this.active) return;
+      this.active = true;
+      this.game.bossArenaActive = true;
+      this.game.bossArenaMinX = this.x - 540;
+      this.game.audio.playBossAppear();
+      this.game.audio.startMusic('boss');
+      document.getElementById('boss-hud').classList.remove('hidden');
+      this.updateBossHUD();
+      this.game.showToast(`⚠️ ${this.name} MUNCUL! Elak serangannya dan tendang balas!`, 3.5);
+    }
+
+    takeDamage(dmg, knockVx = 0) {
+      if (!this.active || this.dead) return;
+      if (this.barrierActive) {
+        this.game.spawnFloatingText(this.cx, this.y - 16, 'PERISAI AJAIB!', '#c084fc');
+        return;
+      }
+
+      this.hp = Math.max(0, this.hp - dmg);
+      this.hurtFlash = 0.2;
+      this.vx += knockVx * 0.25;
+      this.game.audio.playEnemyHit();
+      this.game.spawnFloatingText(this.cx, this.y - 12, `-${dmg}`, '#fde047');
+      this.game.spawnBurst(this.cx, this.cy, '#e879f9', 10);
+      this.updateBossHUD();
+
+      // Semak ambang perisai Matematik Bos (70% & 30% untuk L1; 67% & 33% untuk L2)
+      const ratio = this.hp / this.maxHp;
+      const t1 = this.levelNum === 1 ? 0.70 : 0.67;
+      const t2 = this.levelNum === 1 ? 0.30 : 0.33;
+
+      if (this.hp > 0 && !this.phase1QuizDone && ratio <= t1) {
+        this.phase1QuizDone = true;
+        this.triggerBarrierQuiz();
+      } else if (this.hp > 0 && !this.phase2QuizDone && ratio <= t2) {
+        this.phase2QuizDone = true;
+        this.triggerBarrierQuiz();
+      } else if (this.hp <= 0) {
+        this.dead = true;
+        this.active = false;
+        document.getElementById('boss-hud').classList.add('hidden');
+        this.game.spawnBurst(this.cx, this.cy, '#fde047', 40, 'star');
+        this.game.onBossDefeated(this.levelNum);
+      }
+    }
+
+    triggerBarrierQuiz() {
+      this.barrierActive = true;
+      const rewardPowerIdx = Math.floor(Math.random() * 5);
+      const pName = POWERS_CONFIG[rewardPowerIdx].name;
+      this.game.quiz.openQuiz(
+        this.levelNum,
+        rewardPowerIdx,
+        `🛡️ ${this.name} mengaktifkan perisai! Jawab soalan Matematik untuk memecahkan perisainya & dapat ${pName}!`,
+        () => {
+          this.barrierActive = false;
+          this.game.addScore(100);
+          this.game.powerManager.addCharge(rewardPowerIdx);
+          this.game.spawnBurst(this.cx, this.cy, '#38bdf8', 30, 'star');
+          this.game.showToast(`💥 Perisai ${this.name} pecah! Teruskan serangan, Nuha!`, 2.8);
+        }
+      );
+    }
+
+    updateBossHUD() {
+      document.getElementById('boss-name').textContent = `👾 ${this.name}`;
+      document.getElementById('boss-hp-text').textContent = `${Math.ceil(this.hp)} / ${this.maxHp} HP`;
+      document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (this.hp / this.maxHp) * 100)}%`;
+    }
+
+    update(dt, player, platforms) {
+      if (this.dead) return;
+      this.animTime += dt;
+      if (this.hurtFlash > 0) this.hurtFlash -= dt;
+
+      if (!this.active) {
+        if (Math.abs(player.cx - this.cx) < 440) {
+          this.activate();
+        }
+        return;
+      }
+
+      if (this.frozenTimer > 0) {
+        this.frozenTimer -= dt;
+        return;
+      }
+
+      const speedMult = DIFFICULTY_SETTINGS[this.game.saveManager.data.difficulty].speedMult;
+      const phase = this.hp / this.maxHp <= 0.34 ? 3 : (this.hp / this.maxHp <= 0.68 ? 2 : 1);
+      this.facing = player.cx >= this.cx ? 1 : -1;
+
+      this.aiTimer -= dt;
+      if (this.state === 'idle') {
+        this.vx = this.facing * (70 + phase * 20) * speedMult;
+        if (this.aiTimer <= 0) {
+          const r = Math.random();
+          this.state = 'telegraph';
+          this.aiTimer = 0.75; // Amaran visual jelas untuk kanak-kanak mengelak
+          this.vx = 0;
+          if (r < 0.35) {
+            this.nextAttack = 'projectile';
+            this.telegraphText = '⚡ Bebola Bayang!';
+          } else if (r < 0.68) {
+            this.nextAttack = 'charge';
+            this.telegraphText = '💨 Rempuhan!';
+          } else if (r < 0.85) {
+            this.nextAttack = 'stomp';
+            this.telegraphText = '💥 Hentakan!';
+          } else {
+            this.nextAttack = 'summon';
+            this.telegraphText = '👻 Panggil Hantu!';
+          }
+        }
+      } else if (this.state === 'telegraph') {
+        if (this.aiTimer <= 0) {
+          this.telegraphText = '';
+          if (this.nextAttack === 'projectile') {
+            const count = phase >= 3 && this.levelNum === 2 ? 2 : 1;
+            for (let i = 0; i < count; i++) {
+              this.game.projectiles.push(new Projectile(
+                this.cx + this.facing * 35,
+                this.cy - 10 + i * 24,
+                this.facing * (250 + phase * 35) * speedMult,
+                0,
+                this.levelNum === 1 ? 15 : 20,
+                this.levelNum === 1 ? '#c084fc' : '#38bdf8'
+              ));
+            }
+            this.state = 'idle';
+            this.aiTimer = 1.8 / speedMult;
+          } else if (this.nextAttack === 'charge') {
+            this.state = 'charge';
+            this.vx = this.facing * (330 + phase * 35) * speedMult;
+            this.aiTimer = 0.65;
+          } else if (this.nextAttack === 'stomp') {
+            this.state = 'stomp';
+            this.vy = -460;
+            this.vx = this.facing * 140;
+            this.aiTimer = 0.9;
+          } else if (this.nextAttack === 'summon') {
+            // Hadkan musuh bantuan supaya tidak terlalu sesak
+            const aliveMinions = this.game.enemies.filter(e => !e.dead).length;
+            if (aliveMinions < 2) {
+              const minionType = this.levelNum === 1 ? 'hantuKecil' : (Math.random() < 0.5 ? 'hantuKecil' : 'hantuTerbang');
+              this.game.enemies.push(new Enemy(this.game, minionType, this.cx - 80, this.y, this.x - 300, this.x + 150));
+            }
+            this.state = 'idle';
+            this.aiTimer = 2.0;
+          }
+        }
+      } else if (this.state === 'charge' || this.state === 'stomp') {
+        if (this.aiTimer <= 0) {
+          if (this.state === 'stomp') {
+            this.game.screenShake = 0.2;
+            this.game.spawnBurst(this.cx, this.y + this.h, '#c084fc', 16);
+          }
+          this.state = 'idle';
+          this.aiTimer = 1.7 / speedMult;
+        }
+      }
+
+      // Fizik & Sempadan Arena Bos
+      this.vy = Math.min(880, this.vy + 1350 * dt);
+      this.x += this.vx * dt;
+      this.x = Math.max(this.game.bossArenaMinX + 20, Math.min(this.game.levelWidth - this.w - 30, this.x));
+
+      const prevBottom = this.y + this.h;
+      this.y += this.vy * dt;
+      for (const plat of platforms) {
+        if (this.x + this.w - 10 > plat.x && this.x + 10 < plat.x + plat.w) {
+          if (this.vy >= 0 && prevBottom <= plat.y + 22 && this.y + this.h >= plat.y) {
+            this.y = plat.y - this.h;
+            this.vy = 0;
+          }
+        }
+      }
+
+      // Perlanggaran dengan Nuha
+      if (this.x + 12 < player.x + player.w - 8 && this.x + this.w - 12 > player.x + 8 &&
+          this.y + 12 < player.y + player.h - 8 && this.y + this.h - 10 > player.y + 8) {
+        player.takeDamage(this.damage, player.cx >= this.cx ? 1 : -1);
+      }
+    }
+
+    draw(ctx) {
+      if (this.dead) return;
+      ctx.save();
+      ctx.translate(this.cx, this.cy);
+
+      const pulse = Math.sin(this.animTime * 4) * 4;
+      const isL2 = this.levelNum === 2;
+
+      // Aura Bos
+      ctx.fillStyle = isL2 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(168, 85, 247, 0.22)';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.w * 0.65 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Badan Kartun Bulat Comel-Nakal
+      ctx.fillStyle = this.hurtFlash > 0 ? '#fda4af' : (isL2 ? '#312e81' : '#581c87');
+      ctx.strokeStyle = isL2 ? '#38bdf8' : '#d8b4fe';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, this.w / 2, this.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mahkota Kartun Bos
+      ctx.fillStyle = isL2 ? '#38bdf8' : '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-22, -this.h / 2 + 6);
+      ctx.lineTo(-14, -this.h / 2 - 14);
+      ctx.lineTo(0, -this.h / 2 - 2);
+      ctx.lineTo(14, -this.h / 2 - 14);
+      ctx.lineTo(22, -this.h / 2 + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Mata bercahaya
+      ctx.fillStyle = isL2 ? '#7dd3fc' : '#fde047';
+      ctx.beginPath();
+      ctx.ellipse(-16 + this.facing * 5, -8, 9, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(16 + this.facing * 5, -8, 9, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-15 + this.facing * 7, -8, 4, 0, Math.PI * 2);
+      ctx.arc(17 + this.facing * 7, -8, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Senyuman nakal
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(this.facing * 4, 14, 16, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+
+      // Perisai Ajaib jika aktif
+      if (this.barrierActive) {
+        ctx.strokeStyle = '#fde047';
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.w * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Teks Amaran Serangan (Telegraph)
+      if (this.telegraphText) {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 16px Fredoka';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.telegraphText, 0, -this.h / 2 - 24);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  // ============================================================================
+  // 11. PROJEKTIL, PLATFORM, KOLEKSI & NPC MESRA
+  // ============================================================================
+  class Projectile {
+    constructor(x, y, vx, vy, damage, color) {
+      this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+      this.damage = damage; this.color = color;
+      this.r = 14; this.life = 4.0; this.dead = false;
+    }
+    update(dt, player) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.life -= dt;
+      if (this.life <= 0) this.dead = true;
+      if (Math.hypot(this.x - player.cx, this.y - player.cy) < this.r + 22) {
+        player.takeDamage(this.damage, this.vx >= 0 ? 1 : -1);
+        this.dead = true;
+      }
+    }
+    draw(ctx) {
+      ctx.save();
+      ctx.fillStyle = this.color;
+      ctx.shadowColor = this.color;
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(this.x - 3, this.y - 3, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  class Platform {
+    constructor(x, y, w, h, options = {}) {
+      this.x = x; this.y = y; this.w = w; this.h = h;
+      this.oneWay = !!options.oneWay;
+      this.moving = !!options.moving;
+      this.startX = x;
+      this.rangeX = options.rangeX || 0;
+      this.speed = options.speed || 1.2;
+      this.style = options.style || 'wood';
+      this.time = 0;
+      this.dx = 0;
+    }
+    update(dt) {
+      if (this.moving && this.rangeX > 0) {
+        const oldX = this.x;
+        this.time += dt * this.speed;
+        this.x = this.startX + Math.sin(this.time) * this.rangeX;
+        this.dx = this.x - oldX;
+      } else {
+        this.dx = 0;
+      }
+    }
+    draw(ctx, levelNum) {
+      ctx.save();
+      if (!this.oneWay) {
+        // Tanah utama
+        ctx.fillStyle = levelNum === 1 ? '#854d0e' : '#312e81';
+        ctx.fillRect(this.x, this.y + 14, this.w, this.h);
+        ctx.fillStyle = levelNum === 1 ? '#22c55e' : '#10b981';
+        ctx.fillRect(this.x, this.y, this.w, 18);
+        ctx.fillStyle = levelNum === 1 ? '#86efac' : '#6ee7b7';
+        ctx.fillRect(this.x, this.y, this.w, 5);
+      } else {
+        // Platform kayu / terapung
+        ctx.fillStyle = levelNum === 1 ? '#b45309' : '#4f46e5';
+        ctx.beginPath();
+        ctx.roundRect(this.x, this.y, this.w, this.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = levelNum === 1 ? '#fde68a' : '#a5b4fc';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = levelNum === 1 ? '#4ade80' : '#34d399';
+        ctx.fillRect(this.x + 4, this.y, this.w - 8, 5);
+      }
+      ctx.restore();
+    }
+  }
+
+  class Collectible {
+    constructor(type, x, y, powerIdx = 0) {
+      this.type = type; // 'star', 'orb', 'heal', 'checkpoint'
+      this.x = x; this.y = y;
+      this.powerIdx = powerIdx;
+      this.collected = false;
+      this.animTime = Math.random() * 6;
+    }
+    draw(ctx) {
+      if (this.collected && this.type !== 'checkpoint') return;
+      this.animTime += 0.05;
+      const bob = Math.sin(this.animTime) * 5;
+      ctx.save();
+      ctx.translate(this.x, this.y + (this.type === 'checkpoint' ? 0 : bob));
+
+      if (this.type === 'star') {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+          const r = 13;
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          const a2 = a + (2 * Math.PI) / 10;
+          ctx.lineTo(Math.cos(a2) * 6, Math.sin(a2) * 6);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (this.type === 'orb') {
+        const p = POWERS_CONFIG[this.powerIdx];
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.icon, 0, 1);
+      } else if (this.type === 'heal') {
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('❤️', 0, 1);
+      } else if (this.type === 'checkpoint') {
+        // Tiang bendera checkpoint
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-3, -64, 6, 64);
+        ctx.fillStyle = this.collected ? '#10b981' : '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(3, -62);
+        ctx.lineTo(38, -50);
+        ctx.lineTo(3, -38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px Fredoka';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.collected ? 'SIMPAN ✓' : 'CHECKPOINT', 18, -70);
+      }
+      ctx.restore();
+    }
+  }
+
+  class FriendlyNPC {
+    constructor(x, y, icon, name, helpMsg, rewardMsg) {
+      this.x = x; this.y = y; this.icon = icon;
+      this.name = name; this.helpMsg = helpMsg; this.rewardMsg = rewardMsg;
+      this.helped = false;
+    }
+    draw(ctx) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.fillStyle = this.helped ? '#dcfce7' : '#fef3c7';
+      ctx.strokeStyle = this.helped ? '#10b981' : '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-24, -52, 48, 52, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(this.icon, 0, -18);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Fredoka';
+      ctx.fillText(this.helped ? 'Terima kasih! 💚' : 'Tolong saya! ✨', 0, -60);
+      ctx.restore();
+    }
+  }
+
+  // ============================================================================
+  // 12. LEVEL MANAGER (MENJANA TAHAP 1 & TAHAP 2 LENGKAP)
+  // ============================================================================
+  class LevelManager {
+    static buildLevel(game, levelNum) {
+      const groundY = 530;
+      const platforms = [];
+      const enemies = [];
+      const collectibles = [];
+      const npcs = [];
+      const width = levelNum === 1 ? 4800 : 5400;
+
+      // Tanah utama (dengan beberapa jurang kecil selamat)
+      if (levelNum === 1) {
+        platforms.push(new Platform(0, groundY, 1350, 140));
+        platforms.push(new Platform(1470, groundY, 1280, 140));
+        platforms.push(new Platform(2870, groundY, 1930, 140));
+
+        // Platform bertingkat & platform bergerak
+        platforms.push(new Platform(360, 420, 150, 22, { oneWay: true }));
+        platforms.push(new Platform(600, 340, 160, 22, { oneWay: true }));
+        platforms.push(new Platform(980, 420, 150, 22, { oneWay: true }));
+        platforms.push(new Platform(1320, 430, 150, 22, { oneWay: true, moving: true, rangeX: 55, speed: 1.4 }));
+        platforms.push(new Platform(1720, 410, 160, 22, { oneWay: true }));
+        platforms.push(new Platform(1980, 325, 160, 22, { oneWay: true }));
+        platforms.push(new Platform(2350, 415, 160, 22, { oneWay: true }));
+        platforms.push(new Platform(2740, 430, 140, 22, { oneWay: true, moving: true, rangeX: 55, speed: 1.5 }));
+        platforms.push(new Platform(3120, 410, 160, 22, { oneWay: true }));
+        platforms.push(new Platform(3420, 340, 160, 22, { oneWay: true }));
+        platforms.push(new Platform(3750, 420, 160, 22, { oneWay: true }));
+        // Platform di arena bos
+        platforms.push(new Platform(4160, 405, 140, 22, { oneWay: true }));
+        platforms.push(new Platform(4460, 405, 140, 22, { oneWay: true }));
+
+        // 10 Bebola Kuasa Matematik (memperkenalkan 5 kuasa akhlak secara berperingkat)
+        const orbSpots = [
+          [430, 370, 0], [680, 290, 1], [1050, 370, 2], [1600, 475, 3], [2060, 275, 4],
+          [2430, 365, 0], [3000, 475, 1], [3500, 290, 2], [3830, 370, 3], [3960, 475, 4]
+        ];
+        orbSpots.forEach(([ox, oy, pi]) => collectibles.push(new Collectible('orb', ox, oy, pi)));
+
+        // Bintang koleksi & ganjaran tersembunyi
+        for (let sx = 240; sx < 3950; sx += 170) {
+          collectibles.push(new Collectible('star', sx, sx % 340 === 0 ? 370 : 485));
+        }
+
+        // Checkpoints & Kawasan Pemulihan sebelum bos
+        collectibles.push(new Collectible('checkpoint', 1560, groundY));
+        collectibles.push(new Collectible('checkpoint', 3180, groundY));
+        collectibles.push(new Collectible('heal', 3890, 485));
+
+        // NPC Mesra untuk dibantu (+150 skor)
+        npcs.push(new FriendlyNPC(880, groundY, '👧', 'Rakan Nuha', 'Buku saya terjatuh! Nuha bantu kutipkan buku rakan.', 'Terima kasih Nuha! (+150 Skor)'));
+        npcs.push(new FriendlyNPC(2620, groundY, '👵', 'Mak Cik Aminah', 'Nuha membantu Mak Cik mengutip barang dapur.', 'Baiknya budi Nuha! (+150 Skor)'));
+
+        // Musuh Tahap 1
+        enemies.push(new Enemy(game, 'hantuKecil', 560, groundY - 46, 460, 760));
+        enemies.push(new Enemy(game, 'hantuKecil', 1150, groundY - 46, 1020, 1300));
+        enemies.push(new Enemy(game, 'hantuTerbang', 1750, 330, 1620, 1980));
+        enemies.push(new Enemy(game, 'jinBayang', 2180, groundY - 64, 2000, 2400));
+        enemies.push(new Enemy(game, 'hantuTerbang', 2980, 320, 2880, 3220));
+        enemies.push(new Enemy(game, 'jinBayang', 3380, groundY - 64, 3240, 3620));
+        enemies.push(new Enemy(game, 'hantuKecil', 3680, groundY - 46, 3550, 3820));
+
+        const boss = new Boss(game, 1, 4520, groundY - 102);
+        return { width, groundY, platforms, enemies, collectibles, npcs, boss };
+      } else {
+        // TAHAP 2: HUTAN GANGGUAN
+        platforms.push(new Platform(0, groundY, 1200, 140));
+        platforms.push(new Platform(1340, groundY, 1180, 140));
+        platforms.push(new Platform(2660, groundY, 1200, 140));
+        platforms.push(new Platform(4000, groundY, 1400, 140));
+
+        // Platform hutan terapung & bergerak
+        platforms.push(new Platform(340, 420, 145, 22, { oneWay: true }));
+        platforms.push(new Platform(580, 330, 150, 22, { oneWay: true }));
+        platforms.push(new Platform(900, 415, 145, 22, { oneWay: true }));
+        platforms.push(new Platform(1200, 430, 140, 22, { oneWay: true, moving: true, rangeX: 60, speed: 1.6 }));
+        platforms.push(new Platform(1580, 410, 150, 22, { oneWay: true }));
+        platforms.push(new Platform(1840, 315, 150, 22, { oneWay: true }));
+        platforms.push(new Platform(2160, 405, 150, 22, { oneWay: true }));
+        platforms.push(new Platform(2520, 425, 140, 22, { oneWay: true, moving: true, rangeX: 65, speed: 1.7 }));
+        platforms.push(new Platform(2920, 405, 155, 22, { oneWay: true }));
+        platforms.push(new Platform(3220, 315, 155, 22, { oneWay: true }));
+        platforms.push(new Platform(3560, 410, 155, 22, { oneWay: true }));
+        platforms.push(new Platform(3860, 425, 140, 22, { oneWay: true, moving: true, rangeX: 60, speed: 1.7 }));
+        platforms.push(new Platform(4220, 410, 150, 22, { oneWay: true }));
+        // Platform di arena bos akhir
+        platforms.push(new Platform(4680, 400, 140, 22, { oneWay: true }));
+        platforms.push(new Platform(5020, 400, 140, 22, { oneWay: true }));
+
+        // 12 Bebola Kuasa Matematik Darjah 2
+        const orbSpots2 = [
+          [410, 370, 0], [650, 280, 1], [970, 365, 2], [1480, 475, 3],
+          [1910, 265, 4], [2230, 355, 0], [2800, 475, 1], [3290, 265, 2],
+          [3630, 360, 3], [4120, 475, 4], [4290, 360, 0], [4430, 475, 2]
+        ];
+        orbSpots2.forEach(([ox, oy, pi]) => collectibles.push(new Collectible('orb', ox, oy, pi)));
+
+        for (let sx = 220; sx < 4450; sx += 165) {
+          collectibles.push(new Collectible('star', sx, sx % 330 === 0 ? 350 : 485));
+        }
+
+        // 3 Checkpoints + Pemulihan
+        collectibles.push(new Collectible('checkpoint', 1420, groundY));
+        collectibles.push(new Collectible('checkpoint', 2740, groundY));
+        collectibles.push(new Collectible('checkpoint', 4090, groundY));
+        collectibles.push(new Collectible('heal', 2380, 485));
+        collectibles.push(new Collectible('heal', 4360, 485));
+
+        // NPC Haiwan Comel
+        npcs.push(new FriendlyNPC(1080, groundY, '🐈', 'Anak Kucing', 'Nuha membantu anak kucing mencari jalan pulang ke rumahnya!', 'Meow! Terima kasih Nuha! (+150 Skor)'));
+        npcs.push(new FriendlyNPC(3450, groundY, '🐇', 'Arnab Hutan', 'Nuha membantu arnab kecil melintas jambatan kayu.', 'Arnab gembira sekali! (+150 Skor)'));
+
+        // Musuh Tahap 2 (Termasuk Jin Pantas & Jin Penjaga)
+        enemies.push(new Enemy(game, 'hantuKecil', 520, groundY - 46, 420, 740));
+        enemies.push(new Enemy(game, 'hantuTerbang', 860, 310, 760, 1080));
+        enemies.push(new Enemy(game, 'jinBayang', 1620, groundY - 64, 1500, 1850));
+        enemies.push(new Enemy(game, 'jinPantas', 2080, groundY - 60, 1920, 2320));
+        enemies.push(new Enemy(game, 'jinPenjaga', 2980, groundY - 68, 2840, 3220));
+        enemies.push(new Enemy(game, 'hantuTerbang', 3320, 290, 3150, 3550));
+        enemies.push(new Enemy(game, 'jinPantas', 3660, groundY - 60, 3500, 3820));
+        enemies.push(new Enemy(game, 'jinPenjaga', 4240, groundY - 68, 4120, 4440));
+
+        const boss = new Boss(game, 2, 5060, groundY - 118);
+        return { width, groundY, platforms, enemies, collectibles, npcs, boss };
+      }
+    }
+  }
+
+  // ============================================================================
+  // 13. ENJIN PERMAINAN UTAMA (GAME ENGINE + PARALLAX RENDERER)
+  // ============================================================================
+  class GameEngine {
+    constructor() {
+      this.canvas = document.getElementById('gameCanvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.saveManager = new SaveManager();
+      this.audio = new AudioManager(this.saveManager);
+      this.input = new InputManager(this);
+      this.quiz = new MathematicsQuiz(this);
+      this.powerManager = new PowerManager(this);
+      this.player = new Player(this);
+
+      this.state = 'MENU'; // 'MENU', 'PLAYING', 'PAUSED', 'QUIZ', 'DIALOGUE', 'GAMEOVER', 'VICTORY'
+      this.currentLevel = 1;
+      this.score = 0;
+      this.cameraX = 0;
+      this.viewW = 1080;
+      this.viewH = 640;
+      this.levelWidth = 4800;
+      this.groundY = 530;
+      this.platforms = [];
+      this.enemies = [];
+      this.collectibles = [];
+      this.npcs = [];
+      this.projectiles = [];
+      this.particles = [];
+      this.floatingTexts = [];
+      this.shockwaves = [];
+      this.boss = null;
+      this.bossArenaActive = false;
+      this.bossArenaMinX = 0;
+      this.screenShake = 0;
+      this.toastTimer = 0;
+      this.menuBgTime = 0;
+
+      this.levelStats = this.freshLevelStats();
+      this.rafId = null;
+      this.lastTime = 0;
+
+      this.handleResize();
+      window.addEventListener('resize', () => this.handleResize());
+      this.renderPortraits();
+      this.startLoop();
+    }
+
+    freshLevelStats() {
+      return {
+        starsCollected: 0,
+        enemiesDefeated: 0,
+        questionsCompleted: 0,
+        firstAttemptCorrect: 0,
+        powersEarned: 0,
+        powersUsed: 0
+      };
+    }
+
+    handleResize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.canvas.width = Math.floor(w * dpr);
+      this.canvas.height = Math.floor(h * dpr);
+      this.viewH = 640;
+      this.viewW = Math.max(760, Math.min(1380, this.viewH * (w / Math.max(1, h))));
+    }
+
+    renderPortraits() {
+      // Potret HUD
+      const hudC = document.getElementById('hudPortrait');
+      if (hudC) {
+        const c = hudC.getContext('2d');
+        c.clearRect(0, 0, 64, 64);
+        drawNuhaHead(c, 32, 34, 1.25, 'happy');
+      }
+      // Ilustrasi Menu Utama
+      const menuC = document.getElementById('menuNuhaCanvas');
+      if (menuC) {
+        const c = menuC.getContext('2d');
+        c.clearRect(0, 0, 180, 180);
+        // Badan kecil Nuha di menu
+        c.fillStyle = '#86efac';
+        c.beginPath(); c.roundRect(62, 118, 56, 62, 18); c.fill();
+        c.fillStyle = '#f472b6'; c.fillRect(66, 158, 48, 6);
+        drawNuhaHead(c, 90, 78, 2.55, 'happy');
+      }
+    }
+
+    startLoop() {
+      if (this.rafId) cancelAnimationFrame(this.rafId);
+      this.lastTime = performance.now();
+      const loop = (now) => {
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+        this.update(dt);
+        this.render();
+        this.rafId = requestAnimationFrame(loop);
+      };
+      this.rafId = requestAnimationFrame(loop);
+    }
+
+    startCampaign() {
+      this.audio.init();
+      this.score = 0;
+      this.powerManager.resetForNewCampaign();
+      this.startLevel(1, true);
+    }
+
+    startLevel(levelNum, showIntroDialogue = false) {
+      this.audio.init();
+      this.currentLevel = levelNum;
+      const lvl = LevelManager.buildLevel(this, levelNum);
+      this.levelWidth = lvl.width;
+      this.groundY = lvl.groundY;
+      this.platforms = lvl.platforms;
+      this.enemies = lvl.enemies;
+      this.collectibles = lvl.collectibles;
+      this.npcs = lvl.npcs;
+      this.boss = lvl.boss;
+      this.projectiles = [];
+      this.particles = [];
+      this.floatingTexts = [];
+      this.shockwaves = [];
+      this.bossArenaActive = false;
+      this.levelStats = this.freshLevelStats();
+
+      // Kekalkan nyawa & kuasa jika menyambung ke Tahap 2
+      if (levelNum === 1) {
+        this.player.resetFull(110, this.groundY - this.player.h);
+      } else {
+        const keepLives = Math.max(1, this.player.lives);
+        this.player.resetFull(110, this.groundY - this.player.h);
+        this.player.lives = keepLives;
+        this.player.hp = 100;
+      }
+
+      this.cameraX = 0;
+      this.hideAllModals();
+      document.getElementById('main-menu').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('boss-hud').classList.add('hidden');
+      ui.refreshTouchVisibility();
+      this.updateHUD();
+      this.powerManager.updateHUD();
+      this.audio.startMusic(levelNum === 1 ? 'kampung' : 'hutan');
+
+      if (showIntroDialogue) {
+        this.showDialogueSequence([
+          { speaker: 'NUHA', text: 'Ish, dah nak masuk waktu kelas mengaji! Nuha kena cepat sampai. Tapi kenapa banyak gangguan sepanjang jalan ni?' },
+          { speaker: 'NUHA', text: 'Tak apa! Nuha mesti berani, sabar dan teruskan perjalanan!' }
+        ], () => {
+          this.state = 'PLAYING';
+        });
+      } else {
+        this.state = 'PLAYING';
+      }
+    }
+
+    restartCurrentLevel() {
+      this.hideAllModals();
+      this.startLevel(this.currentLevel, false);
+    }
+
+    retryFromCheckpointOrRestart() {
+      this.hideAllModals();
+      this.player.lives = 3;
+      this.player.hp = 100;
+      this.player.x = this.player.checkpointX;
+      this.player.y = this.player.checkpointY - 10;
+      this.player.invulnTimer = 2.5;
+      this.state = 'PLAYING';
+      this.updateHUD();
+    }
+
+    returnToMenu() {
+      this.audio.stopMusic();
+      this.state = 'MENU';
+      this.hideAllModals();
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('touch-controls').classList.add('hidden');
+      document.getElementById('main-menu').classList.remove('hidden');
+      ui.updateMenuUI();
+    }
+
+    hideAllModals() {
+      ['pause-modal', 'gameover-modal', 'level-complete-modal', 'victory-modal', 'quiz-modal', 'dialogue-modal']
+        .forEach(id => document.getElementById(id).classList.add('hidden'));
+    }
+
+    togglePause() {
+      if (this.state === 'PLAYING') {
+        this.state = 'PAUSED';
+        this.input.clearAll();
+        document.getElementById('pause-modal').classList.remove('hidden');
+      } else if (this.state === 'PAUSED') {
+        this.state = 'PLAYING';
+        document.getElementById('pause-modal').classList.add('hidden');
+      }
+    }
+
+    toggleMuteAll() {
+      const a = this.saveManager.data.audio;
+      const newMute = !(a.musicMuted && a.sfxMuted);
+      a.musicMuted = newMute;
+      a.sfxMuted = newMute;
+      this.saveManager.save();
+      document.getElementById('btn-hud-sound').textContent = newMute ? '🔇' : '🔊';
+    }
+
+    showDialogueSequence(list, onDone) {
+      this.state = 'DIALOGUE';
+      this.input.clearAll();
+      let idx = 0;
+      const modal = document.getElementById('dialogue-modal');
+      const spEl = document.getElementById('dialogue-speaker');
+      const txEl = document.getElementById('dialogue-text');
+      const btn = document.getElementById('dialogue-next-btn');
+      const pCanvas = document.getElementById('dialoguePortrait');
+      const pCtx = pCanvas.getContext('2d');
+
+      const showStep = () => {
+        const item = list[idx];
+        spEl.textContent = item.speaker;
+        txEl.textContent = `"${item.text}"`;
+        pCtx.clearRect(0, 0, 96, 96);
+        drawNuhaHead(pCtx, 48, 50, 1.85, 'happy');
+        btn.textContent = idx < list.length - 1 ? 'Seterusnya ▶' : 'Mula Pengembaraan! ▶';
+      };
+
+      btn.onclick = () => {
+        this.audio.playStar();
+        idx++;
+        if (idx < list.length) showStep();
+        else {
+          modal.classList.add('hidden');
+          if (onDone) onDone();
+        }
+      };
+
+      showStep();
+      modal.classList.remove('hidden');
+    }
+
+    showToast(msg, duration = 2.5) {
+      const el = document.getElementById('game-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      this.toastTimer = duration;
+    }
+
+    addScore(pts) {
+      this.score += pts;
+      if (this.score > this.saveManager.data.bestScore) {
+        this.saveManager.data.bestScore = this.score;
+        this.saveManager.save();
+      }
+      this.updateHUD();
+    }
+
+    spawnBurst(x, y, color, count = 12, shape = 'circle') {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 190;
+        this.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8,
+          color,
+          size: 4 + Math.random() * 5,
+          shape
+        });
+      }
+    }
+
+    spawnFloatingText(x, y, text, color = '#ffffff') {
+      this.floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    triggerGameOver() {
+      this.state = 'GAMEOVER';
+      this.audio.stopMusic();
+      this.audio.playGameOver();
+      document.getElementById('gameover-modal').classList.remove('hidden');
+    }
+
+    onBossDefeated(levelNum) {
+      this.audio.stopMusic();
+      this.audio.playVictory();
+      this.addScore(levelNum === 1 ? 500 : 1000);
+      this.addScore(300); // Ganjaran tamat tahap
+
+      if (levelNum === 1) {
+        if (this.saveManager.data.unlockedLevel < 2) {
+          this.saveManager.data.unlockedLevel = 2;
+          this.saveManager.save();
+        }
+        this.state = 'LEVEL_COMPLETE';
+        this.showLevelCompleteModal();
+      } else {
+        this.state = 'VICTORY';
+        this.showFinalVictoryModal();
+      }
+    }
+
+    showLevelCompleteModal() {
+      const s = this.levelStats;
+      const acc = s.questionsCompleted > 0 ? Math.round((s.firstAttemptCorrect / s.questionsCompleted) * 100) : 100;
+      document.getElementById('lc-title').textContent = '🎉 TAHAP 1 SELESAI!';
+      document.getElementById('lc-dialogue').textContent = '"Alhamdulillah! Nuha berjaya mengatasi cabaran pertama. Sekarang Nuha mesti teruskan perjalanan!"';
+      document.getElementById('lc-stats-grid').innerHTML = `
+        <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200">⭐ Jumlah Skor: <span class="text-amber-700">${this.score}</span></div>
+        <div class="bg-yellow-50 p-2.5 rounded-xl border border-yellow-200">🌟 Bintang Dikumpul: <span class="text-yellow-700">${s.starsCollected}</span></div>
+        <div class="bg-rose-50 p-2.5 rounded-xl border border-rose-200">👾 Musuh Ditewaskan: <span class="text-rose-700">${s.enemiesDefeated}</span></div>
+        <div class="bg-sky-50 p-2.5 rounded-xl border border-sky-200">📚 Soalan Matematik: <span class="text-sky-700">${s.questionsCompleted}</span></div>
+        <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">🎯 Ketepatan Cubaan 1: <span class="text-emerald-700">${acc}%</span></div>
+        <div class="bg-purple-50 p-2.5 rounded-xl border border-purple-200">✨ Kuasa Diperoleh / Guna: <span class="text-purple-700">${s.powersEarned} / ${s.powersUsed}</span></div>
+        <div class="bg-pink-50 p-2.5 rounded-xl border border-pink-200 col-span-2 text-center">❤️ Baki Nyawa: ${'❤️'.repeat(this.player.lives)}</div>
+      `;
+      document.getElementById('lc-encouragement').textContent = 'Hebat sekali, Nuha! Teruskan semangat belajar dan akhlak mulia di Hutan Gangguan!';
+      document.getElementById('lc-next-btn').onclick = () => this.startLevel(2, false);
+      document.getElementById('level-complete-modal').classList.remove('hidden');
+    }
+
+    showFinalVictoryModal() {
+      document.getElementById('victory-score-line').textContent = `Jumlah Skor Akhir: ${this.score} Mata • Baki Nyawa: ${this.player.lives}`;
+      const badgesWrap = document.getElementById('victory-badges');
+      badgesWrap.innerHTML = '';
+      POWERS_CONFIG.forEach((p) => {
+        const earned = this.saveManager.data.badges.includes(p.id);
+        const el = document.createElement('div');
+        el.className = `px-3 py-1.5 rounded-full text-xs font-display font-bold border-2 flex items-center gap-1 ${earned ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-400'}`;
+        el.innerHTML = `<span>${p.icon}</span> <span>${p.badge}</span> ${earned ? '⭐' : '🔒'}`;
+        badgesWrap.appendChild(el);
+      });
+      this.drawVictoryClassroomScene();
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    drawVictoryClassroomScene() {
+      const c = document.getElementById('victorySceneCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      // Dinding bilik mengaji yang hangat dan ceria
+      const grad = ctx.createLinearGradient(0, 0, 0, 220);
+      grad.addColorStop(0, '#fef3c7');
+      grad.addColorStop(1, '#fde68a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 600, 220);
+
+      // Karpet hijau kelas mengaji
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(0, 155, 600, 65);
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(0, 155, 600, 8);
+
+      // Papan tanda kelas mengaji
+      ctx.fillStyle = '#065f46';
+      ctx.beginPath(); ctx.roundRect(195, 16, 210, 42, 10); ctx.fill();
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px Fredoka';
+      ctx.textAlign = 'center';
+      ctx.fillText('🕌 KELAS MENGAJI AL-QURAN', 300, 42);
+
+      // Ustazah menyambut Nuha di sebelah kanan
+      ctx.fillStyle = '#7c3aed';
+      ctx.beginPath(); ctx.roundRect(445, 95, 48, 72, 16); ctx.fill();
+      ctx.fillStyle = '#fcd5b5';
+      ctx.beginPath(); ctx.arc(469, 82, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a78bfa';
+      ctx.beginPath(); ctx.arc(469, 78, 20, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px Fredoka';
+      ctx.fillText('Ustazah', 469, 185);
+
+      // Rakan-rakan sedang duduk mengaji dengan rehal
+      [110, 205, 315].forEach((rx, idx) => {
+        ctx.fillStyle = ['#38bdf8', '#f472b6', '#fb923c'][idx];
+        ctx.beginPath(); ctx.roundRect(rx - 16, 122, 32, 42, 12); ctx.fill();
+        ctx.fillStyle = '#fcd5b5';
+        ctx.beginPath(); ctx.arc(rx, 110, 13, 0, Math.PI * 2); ctx.fill();
+        // Rehal & Al-Quran
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(rx - 14, 152, 28, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(rx - 11, 146, 22, 8);
+      });
+
+      // Nuha tersenyum bangga di hadapan kelas
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath(); ctx.roundRect(374, 114, 38, 54, 12); ctx.fill();
+      drawNuhaHead(ctx, 393, 98, 1.15, 'happy');
+      ctx.fillStyle = '#065f46';
+      ctx.font = 'bold 13px Fredoka';
+      ctx.fillText('Nuha ✨', 393, 186);
+    }
+
+    updateHUD() {
+      const p = this.player;
+      document.getElementById('hud-lives').textContent = '❤️'.repeat(Math.max(0, p.lives)) + '🤍'.repeat(Math.max(0, 3 - p.lives));
+      const hpPct = Math.max(0, Math.min(100, Math.round(p.hp)));
+      const bar = document.getElementById('hud-hp-bar');
+      bar.style.width = `${hpPct}%`;
+      bar.className = 'h-full transition-all duration-200 rounded-full ' +
+        (hpPct >= 61 ? 'bg-emerald-500' : hpPct >= 31 ? 'bg-amber-400' : 'bg-rose-500');
+      document.getElementById('hud-hp-text').textContent = `${hpPct}% (${hpPct} HP)`;
+
+      document.getElementById('hud-level-name').textContent = this.currentLevel === 1 ? 'Tahap 1: Kampung' : 'Tahap 2: Hutan';
+      document.getElementById('hud-score').textContent = this.score;
+      document.getElementById('hud-score-mobile').textContent = this.score;
+
+      const prog = Math.min(100, Math.max(0, (p.x / (this.levelWidth - 350)) * 100));
+      document.getElementById('hud-progress').style.width = `${prog}%`;
+
+      // Penunjuk Cooldown
+      document.getElementById('cd-kick').style.opacity = p.cdNormal > 0 ? '0.45' : '1';
+      document.getElementById('cd-heavy').style.opacity = p.cdHeavy > 0 ? '0.45' : '1';
+      document.getElementById('cd-dodge').style.opacity = p.cdDodge > 0 ? '0.45' : '1';
+    }
+
+    update(dt) {
+      if (this.state === 'MENU') {
+        this.menuBgTime += dt;
+        return;
+      }
+      if (this.state !== 'PLAYING') return;
+
+      if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt);
+      if (this.toastTimer > 0) {
+        this.toastTimer -= dt;
+        if (this.toastTimer <= 0) document.getElementById('game-toast').classList.add('hidden');
+      }
+
+      // Kemas kini platform bergerak
+      this.platforms.forEach(pl => pl.update(dt));
+
+      // Kemas kini pemain & kuasa
+      this.player.update(dt, this.platforms, this.levelWidth);
+      this.powerManager.update(dt);
+
+      // Semak serangan Nuha terkena musuh & bos
+      const hitbox = this.player.getAttackHitbox();
+      if (hitbox) {
+        this.enemies.forEach((e) => {
+          if (!e.dead && !this.player.attackHitIds.has(e.id)) {
+            if (hitbox.x < e.x + e.w && hitbox.x + hitbox.w > e.x &&
+                hitbox.y < e.y + e.h && hitbox.y + hitbox.h > e.y) {
+              this.player.attackHitIds.add(e.id);
+              this.player.comboCount++;
+              this.player.comboTimer = 1.6;
+              e.takeDamage(hitbox.damage, this.player.facing * hitbox.knockback);
+              if (this.player.comboCount >= 2) {
+                this.spawnFloatingText(this.player.cx, this.player.y - 24, `KOMBO x${this.player.comboCount}!`, '#38bdf8');
+              }
+            }
+          }
+        });
+        if (this.boss && this.boss.active && !this.boss.dead && !this.player.attackHitIds.has(this.boss.id)) {
+          if (hitbox.x < this.boss.x + this.boss.w && hitbox.x + hitbox.w > this.boss.x &&
+              hitbox.y < this.boss.y + this.boss.h && hitbox.y + hitbox.h > this.boss.y) {
+            this.player.attackHitIds.add(this.boss.id);
+            this.boss.takeDamage(hitbox.damage, this.player.facing * hitbox.knockback);
+          }
+        }
+      }
+
+      // Kemas kini musuh, bos & projektil
+      this.enemies.forEach(e => e.update(dt, this.player, this.platforms));
+      if (this.boss) this.boss.update(dt, this.player, this.platforms);
+      this.projectiles.forEach(pr => pr.update(dt, this.player));
+      this.projectiles = this.projectiles.filter(pr => !pr.dead);
+
+      // Semak koleksi (bintang, bebola kuasa, pemulihan, checkpoint)
+      for (const c of this.collectibles) {
+        if (c.collected && c.type !== 'checkpoint') continue;
+        const dist = Math.hypot(c.x - this.player.cx, (c.type === 'checkpoint' ? c.y - 30 : c.y) - this.player.cy);
+        if (dist < 42) {
+          if (c.type === 'star') {
+            c.collected = true;
+            this.levelStats.starsCollected++;
+            this.addScore(10);
+            this.audio.playStar();
+            this.spawnBurst(c.x, c.y, '#facc15', 8);
+          } else if (c.type === 'heal') {
+            c.collected = true;
+            this.player.hp = Math.min(100, this.player.hp + 45);
+            this.audio.playPower();
+            this.spawnFloatingText(c.x, c.y - 10, '+45 HP ❤️', '#10b981');
+            this.spawnBurst(c.x, c.y, '#34d399', 14);
+          } else if (c.type === 'checkpoint' && !c.collected) {
+            c.collected = true;
+            this.player.checkpointX = c.x;
+            this.player.checkpointY = c.y - this.player.h;
+            this.audio.playCheckpoint();
+            this.showToast('🚩 Checkpoint disimpan! Teruskan perjalanan, Nuha!', 2.2);
+          } else if (c.type === 'orb') {
+            c.collected = true;
+            this.audio.playStar();
+            const pIdx = c.powerIdx;
+            this.quiz.openQuiz(this.currentLevel, pIdx, null, () => {
+              this.addScore(100);
+              this.powerManager.addCharge(pIdx);
+              this.spawnBurst(this.player.cx, this.player.cy, POWERS_CONFIG[pIdx].color, 18, 'star');
+            });
+            break;
+          }
+        }
+      }
+
+      // Semak interaksi NPC mesra
+      for (const npc of this.npcs) {
+        if (!npc.helped && Math.hypot(npc.x - this.player.cx, npc.y - 25 - this.player.cy) < 55) {
+          npc.helped = true;
+          this.addScore(150);
+          this.audio.playCheckpoint();
+          this.spawnBurst(npc.x, npc.y - 30, '#34d399', 18, 'heart');
+          this.showToast(`🤝 ${npc.helpMsg} ${npc.rewardMsg}`, 3.2);
+        }
+      }
+
+      // Zarah, gelombang & teks terapung
+      this.particles.forEach(pt => {
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 320 * dt;
+        pt.life -= dt;
+      });
+      this.particles = this.particles.filter(pt => pt.life > 0);
+
+      this.floatingTexts.forEach(ft => { ft.y -= 42 * dt; ft.life -= dt; });
+      this.floatingTexts = this.floatingTexts.filter(ft => ft.life > 0);
+
+      this.shockwaves.forEach(sw => {
+        sw.r += 620 * dt;
+        sw.alpha = Math.max(0, 1 - sw.r / sw.maxR);
+      });
+      this.shockwaves = this.shockwaves.filter(sw => sw.alpha > 0);
+
+      // Kamera mengikut Nuha dengan lancar
+      const targetCam = this.player.cx - this.viewW * 0.36;
+      const minCam = this.bossArenaActive ? this.bossArenaMinX : 0;
+      const clampedTarget = Math.max(minCam, Math.min(this.levelWidth - this.viewW, targetCam));
+      this.cameraX += (clampedTarget - this.cameraX) * Math.min(1, dt * 7);
+
+      this.updateHUD();
+    }
+
+    render() {
+      const ctx = this.ctx;
+      const scaleX = this.canvas.width / this.viewW;
+      const scaleY = this.canvas.height / this.viewH;
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+
+      // Kesan gegaran skrin ringan
+      if (this.screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+      }
+
+      // Latar belakang paralaks
+      const cam = this.state === 'MENU' ? (this.menuBgTime * 45) % 1600 : this.cameraX;
+      this.drawParallaxBackground(ctx, this.state === 'MENU' ? 1 : this.currentLevel, cam);
+
+      if (this.state !== 'MENU') {
+        ctx.save();
+        ctx.translate(-this.cameraX, 0);
+
+        // Hiasan dunia (rumah Melayu / cendawan bercahaya / pusat mengaji di penghujung)
+        this.drawWorldDecorations(ctx);
+
+        // Platform
+        this.platforms.forEach(pl => pl.draw(ctx, this.currentLevel));
+
+        // NPC & Koleksi
+        this.npcs.forEach(n => n.draw(ctx));
+        this.collectibles.forEach(c => c.draw(ctx));
+
+        // Musuh, Bos & Projektil
+        this.enemies.forEach(e => e.draw(ctx));
+        if (this.boss) this.boss.draw(ctx);
+        this.projectiles.forEach(pr => pr.draw(ctx));
+
+        // Pemain Nuha
+        this.player.draw(ctx);
+
+        // Gelombang Kuasa Menjaga Mulut
+        this.shockwaves.forEach(sw => {
+          ctx.save();
+          ctx.strokeStyle = `rgba(241, 245, 249, ${sw.alpha})`;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Zarah kesan khas
+        this.particles.forEach(pt => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          if (pt.shape === 'heart') {
+            ctx.font = '14px sans-serif';
+            ctx.fillText('💚', pt.x, pt.y);
+          } else if (pt.shape === 'star') {
+            ctx.font = '14px sans-serif';
+            ctx.fillText('✨', pt.x, pt.y);
+          } else {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        // Nombor kerosakan & bonus terapung
+        this.floatingTexts.forEach(ft => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = 'bold 17px Fredoka';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    drawParallaxBackground(ctx, levelNum, camX) {
+      if (levelNum === 1) {
+        // TAHAP 1: Kampung Malaysia waktu lewat petang (inspirasi gambar rujukan 4)
+        const sky = ctx.createLinearGradient(0, 0, 0, this.viewH);
+        sky.addColorStop(0, '#f472b6');
+        sky.addColorStop(0.38, '#fed7aa');
+        sky.addColorStop(0.75, '#fef08a');
+        sky.addColorStop(1, '#bbf7d0');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+        // Matahari petang bersinar
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(this.viewW * 0.72, 165, 52, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bukit jauh & Surau berkubah biru firus
+        const hillShift = -(camX * 0.15) % 900;
+        for (let i = -1; i < 3; i++) {
+          const bx = hillShift + i * 900;
+          ctx.fillStyle = '#86efac';
+          ctx.beginPath();
+          ctx.moveTo(bx, 540);
+          ctx.quadraticCurveTo(bx + 260, 350, bx + 540, 460);
+          ctx.quadraticCurveTo(bx + 760, 340, bx + 900, 540);
+          ctx.fill();
+
+          // Surau berkubah biru firus di kejauhan
+          const mx = bx + 620;
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(mx, 360, 95, 75);
+          ctx.fillStyle = '#06b6d4';
+          ctx.beginPath();
+          ctx.arc(mx + 47, 360, 32, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(mx + 45, 315, 4, 15);
+          // Menara surau
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(mx + 100, 310, 20, 125);
+          ctx.fillStyle = '#06b6d4';
+          ctx.beginPath(); ctx.arc(mx + 110, 310, 11, Math.PI, 0); ctx.fill();
+        }
+
+        // Pokok kelapa & rumah kampung lapisan tengah
+        const midShift = -(camX * 0.35) % 620;
+        for (let i = -1; i < 4; i++) {
+          const tx = midShift + i * 620;
+          // Batang pokok kelapa
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(tx + 110, 530);
+          ctx.quadraticCurveTo(tx + 125, 420, tx + 100, 330);
+          ctx.stroke();
+          // Daun kelapa
+          ctx.fillStyle = '#15803d';
+          for (let a = 0; a < 5; a++) {
+            ctx.beginPath();
+            ctx.ellipse(tx + 100 + Math.cos(a * 1.2) * 28, 330 + Math.sin(a * 1.2) * 14, 30, 8, a * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Rumah Melayu tradisional bertiang
+          const hx = tx + 310;
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(hx + 12, 480, 8, 50);
+          ctx.fillRect(hx + 90, 480, 8, 50);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(hx, 420, 110, 62);
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.moveTo(hx - 15, 422);
+          ctx.lineTo(hx + 55, 372);
+          ctx.lineTo(hx + 125, 422);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(hx + 22, 438, 22, 24);
+          ctx.fillRect(hx + 66, 438, 22, 24);
+        }
+      } else {
+        // TAHAP 2: Hutan Gangguan waktu senja mistik
+        const sky = ctx.createLinearGradient(0, 0, 0, this.viewH);
+        sky.addColorStop(0, '#1e1b4b');
+        sky.addColorStop(0.5, '#312e81');
+        sky.addColorStop(1, '#134e4a');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+        // Bulan penuh & bintang
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath(); ctx.arc(this.viewW * 0.78, 110, 38, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        for (let s = 0; s < 26; s++) {
+          const sx = ((s * 97) % this.viewW);
+          const sy = 25 + ((s * 53) % 210);
+          ctx.fillRect(sx, sy, 2.5, 2.5);
+        }
+
+        // Pokok hutan tropika tinggi
+        const treeShift = -(camX * 0.3) % 340;
+        for (let i = -1; i < 6; i++) {
+          const tx = treeShift + i * 340;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(tx + 90, 180, 34, 360);
+          ctx.fillStyle = '#064e3b';
+          ctx.beginPath();
+          ctx.arc(tx + 107, 195, 78, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Kelip-kelip bercahaya
+        const t = performance.now() / 1000;
+        for (let f = 0; f < 16; f++) {
+          const fx = ((f * 130 + t * 22) % this.viewW);
+          const fy = 220 + Math.sin(t * 2 + f) * 90 + (f % 3) * 60;
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+          ctx.beginPath(); ctx.arc(fx, fy, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    drawWorldDecorations(ctx) {
+      if (this.currentLevel === 1) {
+        // Pagar kayu & bunga taman sepanjang kampung
+        for (let x = 80; x < this.levelWidth - 400; x += 260) {
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(x, this.groundY - 26, 6, 26);
+          ctx.fillRect(x + 28, this.groundY - 26, 6, 26);
+          ctx.fillRect(x - 4, this.groundY - 18, 42, 5);
+          ctx.fillStyle = '#f472b6';
+          ctx.beginPath(); ctx.arc(x + 65, this.groundY - 6, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(x + 80, this.groundY - 8, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        // Cendawan bercahaya di Hutan Gangguan
+        for (let x = 140; x < this.levelWidth - 500; x += 310) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(x, this.groundY - 22, 8, 22);
+          ctx.fillStyle = x % 620 === 0 ? '#38bdf8' : '#e879f9';
+          ctx.beginPath(); ctx.arc(x + 4, this.groundY - 22, 16, Math.PI, 0); ctx.fill();
+        }
+        // Pusat Kelas Mengaji Bercahaya di penghujung Tahap 2
+        const gx = this.levelWidth - 220;
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(gx, this.groundY - 135, 175, 135);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath(); ctx.arc(gx + 87, this.groundY - 135, 58, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(gx + 65, this.groundY - 68, 44, 68);
+        ctx.fillStyle = '#065f46';
+        ctx.font = 'bold 14px Fredoka';
+        ctx.textAlign = 'center';
+        ctx.fillText('🕌 KELAS NGAJI', gx + 87, this.groundY - 85);
+      }
+    }
+  }
+
+  // ============================================================================
+  // 14. UI CONTROLLER (MENU, TETAPAN, REKOD & LENCANA)
+  // ============================================================================
+  const ui = {
+    openModal(id) {
+      if (id === 'modal-levels') this.updateLevelsModal();
+      if (id === 'modal-powers') this.renderPowersInfo();
+      document.getElementById(id).classList.remove('hidden');
+    },
+    closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    },
+    updateMenuUI() {
+      document.getElementById('menu-best-score').textContent = `🏆 Skor Terbaik: ${game.saveManager.data.bestScore}`;
+    },
+    updateLevelsModal() {
+      const unlocked = game.saveManager.data.unlockedLevel;
+      const btn2 = document.getElementById('btn-play-level2');
+      const note = document.getElementById('level2-lock-note');
+      if (unlocked >= 2) {
+        btn2.disabled = false;
+        btn2.classList.remove('opacity-50', 'cursor-not-allowed');
+        note.classList.add('hidden');
+      } else {
+        btn2.disabled = true;
+        btn2.classList.add('opacity-50', 'cursor-not-allowed');
+        note.classList.remove('hidden');
+      }
+    },
+    renderPowersInfo() {
+      const list = document.getElementById('powers-info-list');
+      list.innerHTML = POWERS_CONFIG.map(p => `
+        <div class="rounded-2xl border-2 border-slate-200 p-3 flex items-start gap-3 bg-slate-50">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${p.bgClass} text-white flex items-center justify-center text-2xl flex-shrink-0 shadow">${p.icon}</div>
+          <div>
+            <div class="font-display font-bold text-slate-800 text-base">${p.key}. ${p.name} <span class="text-xs font-bold text-amber-600">(${p.badge})</span></div>
+            <p class="text-slate-700 font-semibold mt-0.5">${p.desc}</p>
+            <p class="text-emerald-700 font-bold text-xs mt-1">💡 Nilai Murni: ${p.moral}</p>
+          </div>
+        </div>
+      `).join('');
+    },
+    openStatsModal() {
+      const s = game.saveManager.data.mathStats;
+      const acc = s.totalAnswered > 0 ? Math.round((s.firstAttemptCorrect / s.totalAnswered) * 100) : 0;
+      const badges = game.saveManager.data.badges;
+      document.getElementById('stats-content').innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5 font-bold">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-3">📝 Jumlah Soalan Dijawab: <div class="text-xl text-sky-700">${s.totalAnswered}</div></div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">🎯 Ketepatan Cubaan 1: <div class="text-xl text-emerald-700">${acc}%</div></div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">✅ Betul Cubaan Pertama: <div class="text-xl text-amber-700">${s.firstAttemptCorrect}</div></div>
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">🔁 Percubaan Semula: <div class="text-xl text-rose-700">${s.incorrectAttempts}</div></div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <div class="font-display font-bold text-slate-800 mb-2">📚 Kemajuan Mengikut Operasi:</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold">
+            <div class="bg-white p-2 rounded-lg border">➕ Tambah: ${s.byOperation.tambah.correct} betul</div>
+            <div class="bg-white p-2 rounded-lg border">➖ Tolak: ${s.byOperation.tolak.correct} betul</div>
+            <div class="bg-white p-2 rounded-lg border">✖️ Darab: ${s.byOperation.darab.correct} betul</div>
+            <div class="bg-white p-2 rounded-lg border">➗ Bahagi: ${s.byOperation.bahagi.correct} betul</div>
+            <div class="bg-white p-2 rounded-lg border">🔢 Lain-lain: ${s.byOperation.lain.correct} betul</div>
+          </div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <div class="font-display font-bold text-amber-900 mb-2">🏅 Lencana Akhlak (${badges.length}/5):</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${POWERS_CONFIG.map(p => `<span class="px-2.5 py-1 rounded-full text-xs font-bold ${badges.includes(p.id) ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-400'}">${p.icon} ${p.badge}</span>`).join('')}
+          </div>
+        </div>
+      `;
+      this.openModal('modal-stats');
+    },
+    openSettingsModal() {
+      const d = game.saveManager.data;
+      this.highlightDifficulty(d.difficulty);
+      document.getElementById('music-volume').value = Math.round(d.audio.musicVol * 100);
+      document.getElementById('sfx-volume').value = Math.round(d.audio.sfxVol * 100);
+      this.updateAudioToggleLabels();
+      this.openModal('modal-settings');
+    },
+    setDifficulty(diff) {
+      game.saveManager.data.difficulty = diff;
+      game.saveManager.save();
+      this.highlightDifficulty(diff);
+    },
+    highlightDifficulty(diff) {
+      ['MUDAH', 'BIASA', 'MENCABAR'].forEach(k => {
+        const el = document.getElementById('diff-' + k);
+        if (k === diff) el.className = 'py-2 rounded-xl border-2 font-display bg-emerald-500 text-white border-emerald-600 shadow';
+        else el.className = 'py-2 rounded-xl border-2 font-display bg-slate-100 text-slate-700 border-slate-300';
+      });
+    },
+    updateVolumes() {
+      const a = game.saveManager.data.audio;
+      a.musicVol = document.getElementById('music-volume').value / 100;
+      a.sfxVol = document.getElementById('sfx-volume').value / 100;
+      game.saveManager.save();
+    },
+    toggleMusicMute() {
+      const a = game.saveManager.data.audio;
+      a.musicMuted = !a.musicMuted;
+      game.saveManager.save();
+      this.updateAudioToggleLabels();
+    },
+    toggleSfxMute() {
+      const a = game.saveManager.data.audio;
+      a.sfxMuted = !a.sfxMuted;
+      game.saveManager.save();
+      this.updateAudioToggleLabels();
+    },
+    updateAudioToggleLabels() {
+      const a = game.saveManager.data.audio;
+      const mb = document.getElementById('toggle-music-btn');
+      const sb = document.getElementById('toggle-sfx-btn');
+      mb.textContent = a.musicMuted ? 'Senyap' : 'Aktif';
+      mb.className = `text-xs px-2.5 py-0.5 rounded-full ${a.musicMuted ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`;
+      sb.textContent = a.sfxMuted ? 'Senyap' : 'Aktif';
+      sb.className = `text-xs px-2.5 py-0.5 rounded-full ${a.sfxMuted ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`;
+    },
+    touchForced: ('ontouchstart' in window) || navigator.maxTouchPoints > 0,
+    toggleTouchControls(checked) {
+      this.touchForced = checked;
+      this.refreshTouchVisibility();
+    },
+    refreshTouchVisibility() {
+      const cb = document.getElementById('toggle-touch-ui');
+      if (cb) cb.checked = this.touchForced;
+      const el = document.getElementById('touch-controls');
+      if (game.state !== 'MENU' && this.touchForced) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    },
+    confirmResetProgress() {
+      game.saveManager.reset();
+      this.closeModal('modal-reset-confirm');
+      this.closeModal('modal-settings');
+      this.updateMenuUI();
+      game.showToast('Semua kemajuan telah diset semula.');
+    }
+  };
+
+  // Mulakan permainan selepas tetingkap siap dimuatkan
+  let game;
+  window.onload = function () {
+    game = new GameEngine();
+    ui.updateMenuUI();
+  };
+  </script>
+</body>
+</html>
